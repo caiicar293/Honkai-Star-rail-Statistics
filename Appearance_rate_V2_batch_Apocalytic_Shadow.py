@@ -897,73 +897,86 @@ class HonkaiStatistics_V2_APOC_Batch:
         return df.select(header_cols + new_stat_cols)
 
     def get_duos_stats(self):
+        select_char = self.char_stats.select(["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character", "Total_Samples","Total_Sustains","Total_Full_Clears" , pl.col("Total_Scores").list.sum()]).lazy()
+
         char_freq = (
-            self.char_stats.select(["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character", "Total_Samples"]).lazy()
-            .join(self.total_samples_df.lazy(), on=["version", "at_eidolon_level", "up_to_eidolon_level", "node"], how="left")
-            .select([
-                "version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character",
-                (pl.col("Total_Samples") / pl.col("version_total_samples")).alias("char_support")
-            ])
+        select_char
+        .join(self.total_samples_df.lazy(), on=["version", "at_eidolon_level", "up_to_eidolon_level", "node"], how="left")
+        .select([
+            "version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character",
+            (pl.col("Total_Samples") / pl.col("version_total_samples")).alias("char_support")
+        ])
         )
 
         rules = (
-            self.d1.lazy()
-            .join(char_freq, left_on=["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Antecedent"],
-                  right_on=["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character"], how="left")
-            .rename({"char_support": "support_A"})
-            .join(char_freq, left_on=["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Consequent"],
-                  right_on=["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character"], how="left")
-            .rename({"char_support": "support_C"})
-            .join(self.total_samples_df.lazy(), on=["version", "at_eidolon_level", "up_to_eidolon_level", "node"], how="left")
+        self.d1.lazy()
+        .join(char_freq, left_on=["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Antecedent"],
+                right_on=["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character"], how="left")
+        .rename({"char_support": "support_A"})
+        .join(char_freq, left_on=["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Consequent"],
+                right_on=["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character"], how="left")
+        .rename({"char_support": "support_C"})
+        .join(self.total_samples_df.lazy(), on=["version", "at_eidolon_level", "up_to_eidolon_level", "node"], how="left")
         )
         df_copy = rules.with_columns(*list_stats_exprs("Scores", "Scores")).drop(["Scores"])
         df_copy1 = df_copy.with_columns(
-            Consequent=pl.col("Antecedent"),
-            support_C = pl.col("support_A"),
-            Antecedent=pl.col("Consequent"),
-            support_A = pl.col("support_C")
+        Consequent=pl.col("Antecedent"),
+        support_C = pl.col("support_A"),
+        Antecedent=pl.col("Consequent"),
+        support_A = pl.col("support_C")
         )
         rules = pl.concat([df_copy,df_copy1], how = "diagonal")
-        
-        return rules.with_columns([
-            (pl.col("Samples") / pl.col("version_total_samples")).alias("support"),
+
+        return rules.join(select_char.rename({"Total_Samples": "Samples","Total_Scores":"Average_Scores_Without_Consequent"}), left_on=["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Antecedent"],
+        right_on=["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character"], how="left").with_columns(
+        Samples_right =(pl.col('Samples_right') - pl.col('Samples')),
+        Total_Sustains_right = (pl.col("Total_Sustains_right") - pl.col("Total_Sustains")),
+        Total_Full_Clears_right = (pl.col("Total_Full_Clears_right") - pl.col("Total_Full_Clears")),
+        Average_Scores_Without_Consequent = ((pl.col("Average_Scores_Without_Consequent") -pl.col("Samples")*pl.col("Average Scores"))/(pl.col('Samples_right') - pl.col('Samples'))).round(2)).with_columns([
+        (pl.col("Samples") / pl.col("version_total_samples")).alias("support"),
         ]).with_columns([
-            (pl.col("support") / pl.col("support_A")).alias("confidence"),
+        (pl.col("support") / pl.col("support_A")).alias("confidence"),
         ]).with_columns([
-            (pl.col("confidence") / pl.col("support_C")).alias("lift"),
-            (pl.col("support") - (pl.col("support_A") * pl.col("support_C"))).alias("leverage"),
-            ((1 - pl.col("support_C")) / (1 - pl.col("confidence") + 1e-7)).alias("conviction"),
-            (
-                (pl.col("support") - pl.col("support_A") * pl.col("support_C")) /
-                pl.max_horizontal(
-                    pl.col("support") * (1 - pl.col("support_A")),
-                    pl.col("support_A") * (pl.col("support_C") - pl.col("support")),
-                    1e-7
-                )
-            ).alias("zhang"),
-            (
-                pl.when(pl.col("confidence") >= pl.col("support_C"))
-                .then((pl.col("confidence") - pl.col("support_C")) / pl.max_horizontal(1 - pl.col("support_C"), 1e-7))
-                .otherwise((pl.col("confidence") - pl.col("support_C")) / pl.max_horizontal(pl.col("support_C"), 1e-7))            ).alias("certainty"),
-            (
-                pl.col("support") / (pl.col("support_A") + pl.col("support_C") - pl.col("support") + 1e-7)
-            ).alias("jaccard"),
-       
+        (pl.col("confidence") / pl.col("support_C")).alias("lift"),
+        (pl.col("support") - (pl.col("support_A") * pl.col("support_C"))).alias("leverage"),
+        ((1 - pl.col("support_C")) / (1 - pl.col("confidence") + 1e-7)).alias("conviction"),
+        (
+            (pl.col("support") - pl.col("support_A") * pl.col("support_C")) /
+            pl.max_horizontal(
+                pl.col("support") * (1 - pl.col("support_A")),
+                pl.col("support_A") * (pl.col("support_C") - pl.col("support")),
+                1e-7
+            )
+        ).alias("zhang"),
+        (
+            pl.when(pl.col("confidence") >= pl.col("support_C"))
+            .then((pl.col("confidence") - pl.col("support_C")) / pl.max_horizontal(1 - pl.col("support_C"), 1e-7))
+            .otherwise((pl.col("confidence") - pl.col("support_C")) / pl.max_horizontal(pl.col("support_C"), 1e-7))            ).alias("certainty"),
+        (
+            pl.col("support") / (pl.col("support_A") + pl.col("support_C") - pl.col("support") + 1e-7)
+        ).alias("jaccard"),
+
         ]).select([
-            "version", "at_eidolon_level", "up_to_eidolon_level", "node", "Antecedent", "Consequent", "Samples",
-            appearance_rate_expr("Samples", "version_total_samples"),
-            pl.col("confidence").round(3).alias("Confidence"),
-            pl.col("lift").round(3).alias("Lift"),
-            pl.col("leverage").round(4).alias("Leverage"),
-            pl.col("conviction").round(3).alias("Conviction"),
-            pl.col("zhang").round(3).alias("Zhang"),
-            pl.col("certainty").round(3).alias("Certainty"),
-            pl.col("jaccard").round(3).alias("Jaccard"),
-            pl.col("Total_Sustains"),
-            sustain_pct_expr("Total_Sustains", "Samples"),
-            pl.col("Total_Full_Clears"),
-            full_clear_rate_expr("Total_Full_Clears", "Samples"),
-            cs.contains("Scores")
+        "version", "at_eidolon_level", "up_to_eidolon_level", "node", "Antecedent", "Consequent", "Samples",
+        appearance_rate_expr("Samples", "version_total_samples"),
+        pl.col("confidence").round(3).alias("Confidence"),
+        pl.col("lift").round(3).alias("Lift"),
+        pl.col("leverage").round(4).alias("Leverage"),
+        pl.col("conviction").round(3).alias("Conviction"),
+        pl.col("zhang").round(3).alias("Zhang"),
+        pl.col("certainty").round(3).alias("Certainty"),
+        pl.col("jaccard").round(3).alias("Jaccard"),
+        pl.col("Total_Sustains"),
+        sustain_pct_expr("Total_Sustains", "Samples"),
+        pl.col("Total_Full_Clears"),
+        full_clear_rate_expr("Total_Full_Clears", "Samples"),
+        cs.ends_with("Scores"),
+        pl.col("Samples_right").alias("Samples_Without_Consequent"),
+        pl.col("Average_Scores_Without_Consequent"),
+        pl.col("Total_Sustains_right").alias("Sustains_Without_Consequent"),
+        sustain_pct_expr("Total_Sustains_right","Samples_right","Sustain_Percentage_Without_Consequent"),
+        pl.col("Total_Full_Clears_right").alias("Total_Full_Clears_Without_Consequent"),
+        full_clear_rate_expr("Total_Full_Clears_right", "Samples_right","Full_Clear_Rate_Without_Consequent"),
         ]).collect()
 
 

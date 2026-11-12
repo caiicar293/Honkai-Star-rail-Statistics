@@ -173,15 +173,55 @@ class HonkaiStatistics_V2_Anomaly_Batch:
         ])
 
         lf_single = lf.collect().lazy()
-        if self.by_ed_inclusive:
-            lf_single  = lf_single.filter(pl.col("max_eidolon") == self.by_ed).with_columns(
-                pl.lit(self.by_ed).alias("at_eidolon_level"),
-                pl.lit(self.by_ed).alias("up_to_eidolon_level")
-            )
-        elif self.by_ed == "all":
-            self.frames = []
-            eidolons = [0, 1, 2, 6]
+        # 5. AGGREGATE CHARACTERS (The "Unpivot" trick optimized)
+        self.base_data = (
+            lf_single.select([
+                "uid", "round_num", "has_sustain", "version", "is_full_clear", 
+                "max_eidolon", "floor",
+                pl.concat_list(char_cols).alias("Character"),
+                pl.concat_list(cons_cols).alias("cons")
+            ])
+            .explode(["Character", "cons"])
+            # OPTIMIZATION: Keep empty slots, just rename them
+            .with_columns([
+                pl.col("cons").fill_null(0).replace(-1, 0),
+                pl.col("Character").fill_null("Empty Slot")
+            ])
+        )
 
+        # Join gear data and CHECKPOINT the execution graph
+        self.base_data = (
+            self.base_data.join(
+                char_lf, 
+                left_on=["uid", 'Character', "version"], 
+                right_on=["uid", 'name', "version"], 
+                how="left"
+            )
+            .drop([c for c in ['phase', 'cons_right', 'level'] if c in self.base_data.collect_schema().names()])
+            .with_columns([
+                pl.col("weapon").fill_null("Info_not_found"),
+                pl.col("artifacts").fill_null("Info_not_found"),
+                pl.col("relics").fill_null("Info_not_found")
+            ])
+            .collect()  # <--- OPTIMIZATION: Materialize here so totals and per_eidolon don't recompute the join
+            .lazy()     # Convert back to lazy for the downstream multi-branch aggregations
+        )
+        
+        if self.by_ed_inclusive:
+            
+            for df in [lf_single, self.base_data]:
+                df = df.filter(pl.col("max_eidolon") >= self.by_ed)
+                df = df.with_columns(
+                    pl.lit(self.by_ed).alias("at_eidolon_level"),
+                    pl.lit(self.by_ed).alias("up_to_eidolon_level")
+                )
+                        
+        elif self.by_ed == "all":
+            
+            eidolons = [0, 1, 2, 6]
+            
+            lf_frames = []
+            char_lf_frames = []
             for eidolon_start, eidolon_end in combinations_with_replacement(eidolons, 2):
                 df = lf_single.filter(
                     (pl.col('max_eidolon') >= eidolon_start) &
@@ -190,16 +230,30 @@ class HonkaiStatistics_V2_Anomaly_Batch:
                     pl.lit(eidolon_start).alias("at_eidolon_level"),
                     pl.lit(eidolon_end).alias("up_to_eidolon_level")
                 )
-                self.frames.append(df)
-            lf_single = pl.concat(self.frames, how="vertical")
+                lf_frames.append(df)
+           
+            
+            
+                df1 = self.base_data.filter(
+                    (pl.col('max_eidolon') >= eidolon_start) &
+                    (pl.col('max_eidolon') <= eidolon_end)
+                ).with_columns(
+                    pl.lit(eidolon_start).alias("at_eidolon_level"),
+                    pl.lit(eidolon_end).alias("up_to_eidolon_level")
+                )
+                char_lf_frames.append(df1)
+            lf_single = pl.concat(lf_frames, how="vertical")
+            self.base_data = pl.concat(char_lf_frames, how="vertical")
+                            
         else:
-            lf_single = lf_single.filter(
-                (pl.col('max_eidolon') >= self.by_ed_start) &
-                (pl.col('max_eidolon') <= self.by_ed_end)
-            ).with_columns(
-                pl.lit(self.by_ed_start).alias("at_eidolon_level"),
-                pl.lit(self.by_ed_end).alias("up_to_eidolon_level")
-            )
+            for df in [lf_single, self.base_data]:
+                df = df.filter(
+                    (pl.col('max_eidolon') >= self.by_ed_start) &
+                    (pl.col('max_eidolon') <= self.by_ed_end)
+                ).with_columns(
+                    pl.lit(self.by_ed_start).alias("at_eidolon_level"),
+                    pl.lit(self.by_ed_end).alias("up_to_eidolon_level")
+                )
 
         self.lf = lf_single
       
@@ -342,38 +396,7 @@ class HonkaiStatistics_V2_Anomaly_Batch:
         
         
         # 5. AGGREGATE CHARACTERS (The "Unpivot" trick optimized)
-        base_data = (
-            self.lf.select([
-                "uid", "round_num", "has_sustain", "version", "is_full_clear", 
-                "at_eidolon_level", "up_to_eidolon_level", "floor",
-                pl.concat_list(char_cols).alias("Character"),
-                pl.concat_list(cons_cols).alias("cons")
-            ])
-            .explode(["Character", "cons"])
-            # OPTIMIZATION: Keep empty slots, just rename them
-            .with_columns([
-                pl.col("cons").fill_null(0).replace(-1, 0),
-                pl.col("Character").fill_null("Empty Slot")
-            ])
-        )
-
-        # Join gear data and CHECKPOINT the execution graph
-        base_data = (
-            base_data.join(
-                char_lf, 
-                left_on=["uid", 'Character', "version"], 
-                right_on=["uid", 'name', "version"], 
-                how="left"
-            )
-            .drop([c for c in ['phase', 'cons_right', 'level'] if c in base_data.collect_schema().names()])
-            .with_columns([
-                pl.col("weapon").fill_null("Info_not_found"),
-                pl.col("artifacts").fill_null("Info_not_found"),
-                pl.col("relics").fill_null("Info_not_found")
-            ])
-            .collect()  # <--- OPTIMIZATION: Materialize here so totals and per_eidolon don't recompute the join
-            .lazy()     # Convert back to lazy for the downstream multi-branch aggregations
-        )
+        base_data = self.base_data.collect().lazy()
 
         def get_performance_stats(df, group_keys):
             keys = list(set(group_keys + ["version", "at_eidolon_level", "up_to_eidolon_level", "floor"]))
@@ -466,7 +489,7 @@ class HonkaiStatistics_V2_Anomaly_Batch:
 
         # 2. TEAM AGGREGATION - Grouping by version
         self.team_stats = (
-            lf.with_columns(pl.concat_list(char_cols).alias("temp_team"))
+            lf.collect().lazy().with_columns(pl.concat_list(char_cols).alias("temp_team"))
             .with_columns(
                 pl.col("temp_team").list.drop_nulls().list.eval(
                     pl.element().sort_by(pl.element().replace_strict(char_to_index, default=999))

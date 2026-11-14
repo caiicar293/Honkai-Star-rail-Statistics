@@ -400,11 +400,13 @@ class HonkaiStatistics_V2_Pure_fiction_Batch:
                         .group_by(index_cols + ["name"])
                         .agg([
                             pl.col("count").sum(),
-                            pl.col("Points").explode() # Flattens lists of scores
+                            pl.col("Points").explode(),
+                            pl.col("Total_Sustains").sum(),
+                            pl.col("Total_Full_Clears").sum(),# Flattens lists of scores
                         ])
                         .group_by(index_cols)
                         .agg(
-                            **{col: pl.struct(["name", "count", "Points"])}
+                            **{col: pl.struct(["name", "count", "Points","Total_Sustains","Total_Full_Clears"])}
                         )
                     )
                     
@@ -428,14 +430,18 @@ class HonkaiStatistics_V2_Pure_fiction_Batch:
                     df.group_by(keys + [gear_col])
                     .agg([
                         pl.len().alias("count"),  # OPTIMIZATION: pl.len() is faster than pl.count("uid")
-                        pl.col("round_num").alias("Points") 
+                        pl.col("round_num").alias("Points"),
+                        pl.col("has_sustain").sum().alias("Total_Sustains"),
+                        pl.col("is_full_clear").sum().alias("Total_Full_Clears")
                     ])
                     .group_by(keys)
                     .agg(
                         pl.struct([
                             pl.col(gear_col).alias("name"), 
                             "count", 
-                            "Points"
+                            "Points",
+                            "Total_Sustains",
+                            "Total_Full_Clears"
                         ]).alias(alias)
                     )
                 )
@@ -1287,7 +1293,10 @@ class HonkaiStatistics_V2_Pure_fiction_Batch:
                     .with_columns([
                         pl.col(col_name).struct.field("name").alias("Gear_Name"),
                         pl.col(col_name).struct.field("count").alias("Usage"),
-                        pl.col(col_name).struct.field("Points").alias("_Points_list")
+                        pl.col(col_name).struct.field("Points").alias("_Points_list"),
+                        pl.col(col_name).struct.field("Total_Sustains"),
+                        pl.col(col_name).struct.field("Total_Full_Clears"),
+                        
                     ])
                     .filter(pl.col("Gear_Name") != "Info_not_found")
                 )
@@ -1300,7 +1309,9 @@ class HonkaiStatistics_V2_Pure_fiction_Batch:
                         pl.col("Usage").sum().over(["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character"]).alias("_total_filtered_usage")
                     ])
                     .with_columns([
-                        (pl.col("Usage") / pl.col("_total_filtered_usage")).alias("Usage_Rate"),
+                        appearance_rate_expr("Usage", "_total_filtered_usage",name = "Usage_Rate"),
+                        sustain_pct_expr("Total_Sustains", "Usage"),
+                        full_clear_rate_expr("Total_Full_Clears", "Usage"),
                         *gear_stats_exprs("_Points_list", "Points"),
                     ])
                 )
@@ -1312,7 +1323,7 @@ class HonkaiStatistics_V2_Pure_fiction_Batch:
 
                 results.append(full_list.select([
                     "version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character", "Eidolon", "Category", "Gear_Name",
-                    "Usage", "Usage_Rate", "Avg_Points", "25th Percentile Points",
+                    "Usage", "Usage_Rate",pl.col("Total_Sustains"),'Sustain_Percentage',pl.col("Total_Full_Clears"), "Full_Clear_Rate", "Avg_Points", "25th Percentile Points",
                     "Median_Points", "75th Percentile Points", "Min_Points",
                     "Max_Points", "Std_Points", "Points Distributions"
                 ]))

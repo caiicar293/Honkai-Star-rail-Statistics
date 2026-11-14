@@ -377,11 +377,13 @@ class HonkaiStatistics_V2_Anomaly_Batch:
                         .group_by(index_cols + ["name"])
                         .agg([
                             pl.col("count").sum(),
-                            pl.col("cycles").explode() # Flattens lists of cycles
+                            pl.col("cycles").explode(),
+                            pl.col("Total_Sustains").sum(),
+                            pl.col("Total_Full_Clears").sum(), # Flattens lists of cycles
                         ])
                         .group_by(index_cols)
                         .agg(
-                            **{col: pl.struct(["name", "count", "cycles"])}
+                            **{col: pl.struct(["name", "count", "cycles", "Total_Sustains", "Total_Full_Clears"])}
                         )
                     )
                     
@@ -406,14 +408,18 @@ class HonkaiStatistics_V2_Anomaly_Batch:
                     df.group_by(keys + [gear_col])
                     .agg([
                         pl.len().alias("count"),  # OPTIMIZATION: pl.len() is faster than pl.count("uid")
-                        pl.col("round_num").alias("cycles") 
+                        pl.col("round_num").alias("cycles"),
+                        pl.col("has_sustain").sum().alias("Total_Sustains"),
+                        pl.col("is_full_clear").sum().alias("Total_Full_Clears")  
                     ])
                     .group_by(keys)
                     .agg(
                         pl.struct([
                             pl.col(gear_col).alias("name"), 
                             "count", 
-                            "cycles"
+                            "cycles",
+                            "Total_Sustains",
+                            "Total_Full_Clears"
                         ]).alias(alias)
                     )
                 )
@@ -1278,7 +1284,9 @@ class HonkaiStatistics_V2_Anomaly_Batch:
                     .with_columns([
                         pl.col(col_name).struct.field("name").alias("Gear_Name"),
                         pl.col(col_name).struct.field("count").alias("Usage"),
-                        pl.col(col_name).struct.field("cycles").alias("_cycles_list")
+                        pl.col(col_name).struct.field("cycles").alias("_cycles_list"),
+                        pl.col(col_name).struct.field("Total_Sustains"),
+                        pl.col(col_name).struct.field("Total_Full_Clears"),          
                     ])
                     .filter(pl.col("Gear_Name") != "Info_not_found")
                 )
@@ -1291,7 +1299,9 @@ class HonkaiStatistics_V2_Anomaly_Batch:
                         pl.col("Usage").sum().over(["version", "at_eidolon_level", "up_to_eidolon_level", "floor", "Character"]).alias("_total_filtered_usage")
                     ])
                     .with_columns([
-                        (pl.col("Usage") / pl.col("_total_filtered_usage")).alias("Usage_Rate"),
+                        appearance_rate_expr("Usage", "_total_filtered_usage",name = "Usage_Rate"),
+                        sustain_pct_expr("Total_Sustains", "Usage"),
+                        full_clear_rate_expr("Total_Full_Clears", "Usage"),
                         *gear_stats_exprs("_cycles_list", "Cycles"),
                     ])
                 )
@@ -1302,7 +1312,8 @@ class HonkaiStatistics_V2_Anomaly_Batch:
                 ])
                 
                 results.append(full_list.select([
-                    "version", "at_eidolon_level", "up_to_eidolon_level", "floor", "Character", "Eidolon", "Category", "Gear_Name",                    "Usage", "Usage_Rate", "Avg_Cycles", "25th Percentile Cycles",
+                    "version", "at_eidolon_level", "up_to_eidolon_level", "floor", "Character", "Eidolon", "Category", "Gear_Name",
+                    "Usage", "Usage_Rate", pl.col("Total_Sustains"),'Sustain_Percentage',pl.col("Total_Full_Clears"), "Full_Clear_Rate","Avg_Cycles", "25th Percentile Cycles",
                     "Median_Cycles", "75th Percentile Cycles", "Min_Cycles",
                     "Max_Cycles", "Std_Cycles", "Cycles Distributions"
                 ]))

@@ -136,6 +136,15 @@ def appearance_rate_expr(samples_col: str, total, ndigits: int = 2,
     total_expr = pl.col(total) if isinstance(total, str) else total
     return (pl.col(samples_col) / total_expr * 100).round(ndigits).alias(name)
 
+def appearance_rate_expr_without_nulls(samples_col: str, total, ndigits: int = 2,
+                         name: str = "Appearance Rate (%) (Without Nulls)", null = "Info_not_found") -> pl.Expr:
+    """(samples / total * 100) rounded to `ndigits`, aliased `name`(for calculating appearance rates without null values).
+
+    `total` may be a column name (str) or a scalar (e.g. Legacy's
+    `self.total_samples`).
+    """
+    total_expr = pl.col(total) if isinstance(total, str) else total
+    return pl.when(pl.col('name')!=null).then((pl.col(samples_col) / total_expr * 100).round(ndigits)).otherwise(None).alias(name)
 
 def usage_rate_expr(samples_col: str, total, ndigits: int = 2) -> pl.Expr:
     """(samples / total * 100) aliased 'Usage %'."""
@@ -174,9 +183,19 @@ def gear_on_chars(gear_col: str, label: str ,style:str, df:pl.DataFrame) -> pl.E
             .explode(col)
             .drop_nulls(col) # Prevent unnesting errors on empty slots
             .unnest(col)
+            .with_columns(pl.when(pl.col("name") == "Info_not_found")
+            .then(pl.col("Total_Samples") - pl.col("count"))
+            .otherwise(None)
+            .over([x for x in gear_col if x!="Total_Samples"])
+            .alias("Total_Samples_without_nulls"))
+            .with_columns(pl.col("Total_Samples_without_nulls").max().over([x for x in gear_col if x!="Total_Samples"]))
             .with_columns([
-                pl.col('count').alias("Samples"),
                 appearance_rate_expr("count", "Total_Samples"),
+                'Total_Sustains',
+                sustain_pct_expr("Total_Sustains",  "count"),
+                'Total_Full_Clears',
+                full_clear_rate_expr("Total_Full_Clears", "count"),
+                appearance_rate_expr_without_nulls("count", "Total_Samples_without_nulls"),
                 *list_stats_exprs(label, style)
             ])
         )

@@ -10,8 +10,7 @@ expressions once so the display functions stop repeating them.
 
 import polars as pl
 
-
-def list_stats_exprs(col: str, label: str, style: str = "full") -> list[pl.Expr]:
+def list_stats_exprs(col: str, label: str, style: str = "full",binning: int = None) -> list[pl.Expr]:
     """Standard distribution-stat expressions for a List column.
 
     style="full"  -> Min {label}, 25th Percentile {label}, Median {label},
@@ -31,11 +30,18 @@ def list_stats_exprs(col: str, label: str, style: str = "full") -> list[pl.Expr]
             pl.col(col).list.mean().round(2).alias(f"Avg {label}"),
             pl.col(col).list.max().alias(f"Max {label}"),
             pl.col(col).list.eval(pl.element().std(ddof=1)).list.first().round(2).alias(f"Std Dev {label}"),
-            pl.col(col).list.eval(
+            (pl.col(col).list.eval(
                             pl.element()
                             .value_counts(sort=True)
                             .struct.rename_fields([f"Scores", "count"])
-                        ).alias(f"{label} Distributions")
+                        ).alias(f"{label} Distributions") if not binning else
+            pl.col(col).list.eval(
+                                pl.element()//binning * binning
+                            ).list.eval(
+                            pl.element()
+                            .value_counts(sort=True)
+                            .struct.rename_fields([f"Scores", "count"])
+            ).alias(f"{label} Distributions") )
         ]
     if style == "bare":
         return [
@@ -46,11 +52,18 @@ def list_stats_exprs(col: str, label: str, style: str = "full") -> list[pl.Expr]
             pl.col(col).list.mean().round(2).alias(f"Average {label}"),
             pl.col(col).list.eval(pl.element().std(ddof=1)).list.first().round(2).alias("Std Dev"),
             pl.col(col).list.max().alias("Max"),
-            pl.col(col).list.eval(
-                            pl.element()
-                            .value_counts(sort=True)
-                            .struct.rename_fields([f"Scores", "count"])
-                        ).alias(f"{label} Distributions")
+            (pl.col(col).list.eval(
+                                        pl.element()
+                                        .value_counts(sort=True)
+                                        .struct.rename_fields([f"Scores", "count"])
+                                    ).alias(f"{label} Distributions") if not binning else
+                        pl.col(col).list.eval(
+                                        pl.element()//binning * binning
+                                    ).list.eval(
+                                    pl.element()
+                                    .value_counts(sort=True)
+                                    .struct.rename_fields([f"Scores", "count"])
+                    ).alias(f"{label} Distributions") )
         ]
     return [
         pl.col(col).list.min().alias(f"Min {label}"),
@@ -60,11 +73,18 @@ def list_stats_exprs(col: str, label: str, style: str = "full") -> list[pl.Expr]
         pl.col(col).list.mean().round(2).alias(f"Average {label}"),
         pl.col(col).list.eval(pl.element().std(ddof=1)).list.first().round(2).alias(f"Std Dev {label}"),
         pl.col(col).list.max().alias(f"Max {label}"),
-        pl.col(col).list.eval(
-                pl.element()
-                .value_counts(sort=True)
-                .struct.rename_fields([f"Scores", "count"])
-            ).alias(f"{label} Distributions")
+        (pl.col(col).list.eval(
+                                    pl.element()
+                                    .value_counts(sort=True)
+                                    .struct.rename_fields([f"Scores", "count"])
+                                ).alias(f"{label} Distributions") if not binning else
+                    pl.col(col).list.eval(
+                                        pl.element()//binning * binning
+                                    ).list.eval(
+                                    pl.element()
+                                    .value_counts(sort=True)
+                                    .struct.rename_fields([f"Scores", "count"])
+                    ).alias(f"{label} Distributions") )
         ]
 
 
@@ -175,7 +195,7 @@ def eidolon_pct_exprs(sample_cols: list[str], total_col: str = "Total_Samples") 
         for c in sample_cols
     ]
 
-def gear_on_chars(gear_col: str, label: str ,style:str, df:pl.DataFrame) -> pl.Expr:
+def gear_on_chars(gear_col: str, label: str ,style:str, df:pl.DataFrame,binning: int = None) -> pl.Expr:
     """Count of unique characters that have a given gear item."""
     for col in ["Lightcones", "Relics", "Planar_Set"]:
         processed_col = (
@@ -196,7 +216,7 @@ def gear_on_chars(gear_col: str, label: str ,style:str, df:pl.DataFrame) -> pl.E
                 'Total_Full_Clears',
                 full_clear_rate_expr("Total_Full_Clears", "count"),
                 appearance_rate_expr_without_nulls("count", "Total_Samples_without_nulls"),
-                *list_stats_exprs(label, style)
+                *list_stats_exprs(label, style, binning=binning)
             ])
         )
         

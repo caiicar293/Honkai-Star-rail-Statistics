@@ -213,6 +213,14 @@ class HonkaiGearEidolonSummaryAnalyzer:
 
                     -- Usage
                     SUM(Usage)                                                              AS Total_Usage,
+                    ROUND(
+                        100.0 * SUM(Total_Sustains) / NULLIF(SUM(Usage), 0),      
+                        2
+                    )                                                                       AS Sustain_Percentage,                                   
+                    ROUND(
+                        100.0 * SUM(Total_Full_Clears) / NULLIF(SUM(Usage), 0),
+                        2
+                    )                                                                      AS Full_Star_Rate_pct,
 
                     -- Score aggregates (weighted by usage)
                     ROUND(SUM(Average_Score * Usage) / NULLIF(SUM(Usage), 0), 2)           AS Weighted_Avg_Score,

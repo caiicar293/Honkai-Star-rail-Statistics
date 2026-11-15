@@ -857,7 +857,7 @@ class HonkaiStatistics_V2_APOC_Batch:
         ])
 
         index_cols = ["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character","Total_Samples"]
-        df = gear_on_chars(index_cols, "Scores", "Scores", df)
+        df = gear_on_chars(index_cols, "Scores", "Scores", df,binning=50)
                 
         df = df.sort(["version", "Total_Samples"], descending=[True, True]).with_row_index("Rank", offset=1)
         eidolon_perc_cols = sorted([c for c in df.columns if "Eidolon" in c and "%" in c])
@@ -999,7 +999,7 @@ class HonkaiStatistics_V2_APOC_Batch:
         sustain_pct_expr("Total_Sustains", "Samples"),
         pl.col("Total_Full_Clears"),
         full_clear_rate_expr("Total_Full_Clears", "Samples"),
-        cs.ends_with("Scores"),
+        cs.ends_with("Scores","Distributions"),
         pl.col("Samples_right").alias("Samples_Without_Consequent"),
         pl.col("Average_Scores_Without_Consequent"),
         pl.col("Total_Sustains_right").alias("Sustains_Without_Consequent"),

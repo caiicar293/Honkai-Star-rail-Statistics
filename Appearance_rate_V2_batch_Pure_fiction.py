@@ -855,7 +855,7 @@ class HonkaiStatistics_V2_Pure_fiction_Batch:
         eidolon_perc_cols = sorted([c for c in df.columns if "Eidolon" in c and "%" in c])
         
         index_cols = ["version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character","Total_Samples"]
-        df = gear_on_chars(index_cols, "Points", "Scores", df)
+        df = gear_on_chars(index_cols, "Points", "Scores", df,binning=500)
                 
         return df.select([
             "Rank", "version", "at_eidolon_level", "up_to_eidolon_level", "node", "Character", "Appearance Rate (%)",
@@ -993,7 +993,7 @@ class HonkaiStatistics_V2_Pure_fiction_Batch:
         sustain_pct_expr("Total_Sustains", "Samples"),
         pl.col("Total_Full_Clears"),
         full_clear_rate_expr("Total_Full_Clears", "Samples"),
-        cs.ends_with("Points"),
+        cs.ends_with("Points","Distributions"),
         pl.col("Samples_right").alias("Samples_Without_Consequent"),
         pl.col("Average_Points_Without_Consequent"),
         pl.col("Total_Sustains_right").alias("Sustains_Without_Consequent"),

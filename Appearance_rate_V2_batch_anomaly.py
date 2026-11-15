@@ -985,7 +985,7 @@ class HonkaiStatistics_V2_Anomaly_Batch:
         sustain_pct_expr("Total_Sustains", "Samples"),
         pl.col("Total_Full_Clears"),
         full_clear_rate_expr("Total_Full_Clears", "Samples"),
-        cs.ends_with("Cycles"),
+        cs.ends_with("Cycles","Distributions"),
         pl.col("Samples_right").alias("Samples_Without_Consequent"),
         pl.col("Average_Cycles_Without_Consequent"),
         pl.col("Total_Sustains_right").alias("Sustains_Without_Consequent"),

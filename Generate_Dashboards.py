@@ -291,7 +291,7 @@ class DashboardGenerator:
                 "Average_Score", "Std_Dev", "Max_Score", "Sustain_Samples",
                 "Sustain_Percentage", "Total_Full_Clears", "Full_Clear_Rate_pct",
                 "rarity", "path", "element", "role",
-                {eid_select}, Scores_Distributions
+                {eid_select}, Scores_Distributions,"Lightcones_right"
             FROM {self.CHAR_TABLE}
             WHERE "version" = ? AND "mode" = ? AND "{dim_field}" IN ({placeholders})
             ORDER BY "{dim_field}", "at_eidolon_level", "up_to_eidolon_level", "Rank"

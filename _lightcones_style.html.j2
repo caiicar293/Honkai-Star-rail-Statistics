@@ -1,0 +1,97 @@
+  /* ── Light-cone drill-down (expandable per-character panel) ─────────────
+     Included by character_stats_template.html.j2 inside its main <style>.
+     Pairs with _lightcones_script.html.j2. The panel is a CSS-grid (not a
+     nested <table>) so it never picks up the host page's global th/td/tr
+     rules. Its height is FIXED (LC.PANEL_H in the script) with its own inner
+     scroll — the host page's virtual scroller relies on that to keep its row
+     offset maths exact. Keep the two 380 values in sync. */
+
+  th.lc-th { width: 38px; min-width: 38px; padding: 11px 4px 11px 10px; cursor: default; }
+  th.lc-th:hover { color: var(--text3); }
+  td.lc-toggle-cell { width: 38px; min-width: 38px; padding: 9px 4px 9px 10px; text-align: center; }
+
+  .lc-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; padding: 0; border-radius: 5px; cursor: pointer;
+    background: var(--panel2); border: 1px solid var(--border2); color: var(--text2);
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .lc-toggle svg { width: 12px; height: 12px; display: block; transition: transform 0.18s ease; }
+  .lc-toggle:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .lc-toggle[aria-expanded="true"] { background: rgba(56,189,248,0.12); border-color: var(--accent); color: var(--accent); }
+  .lc-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .lc-toggle:disabled { opacity: 0.25; cursor: not-allowed; }
+
+  tbody tr.lc-open, tbody tr.lc-open:hover { background: rgba(56,189,248,0.06); }
+
+  /* Expanded row: zero padding/border so its height is exactly the panel's */
+  tbody tr.lc-row, tbody tr.lc-row:hover { background: var(--bg2); border-bottom: none; }
+  tbody tr.lc-row > td { padding: 0; border: none; white-space: normal; }
+
+  .lc-panel {
+    position: sticky; left: 0; box-sizing: border-box; height: 380px;
+    display: flex; flex-direction: column; overflow: hidden;
+    background: var(--bg2);
+    border-top: 1px solid var(--border2); border-bottom: 1px solid var(--border2);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .lc-panel-head {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; flex-shrink: 0;
+    padding: 10px 16px 8px 20px;
+    font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 0.06em; color: var(--text3);
+  }
+  .lc-panel-head .lc-title { color: var(--accent); text-transform: uppercase; }
+  .lc-panel-head b { color: var(--accent2); font-weight: 600; }
+  .lc-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 10px 20px; }
+
+  .lc-grid {
+    display: grid; align-items: center; min-width: 1340px;
+    grid-template-columns: minmax(230px, 2.4fr) repeat(14, minmax(76px, 1fr)) 72px;
+  }
+  .lc-grid.lc-head { position: sticky; top: 0; z-index: 2; background: var(--panel2); border-bottom: 1px solid var(--border2); }
+  .lc-item { border-bottom: 1px solid rgba(30,45,71,0.6); transition: background 0.1s; }
+  .lc-item:hover { background: rgba(56,189,248,0.05); }
+
+  .lc-cell {
+    padding: 6px 8px; text-align: right; white-space: nowrap;
+    font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--text2);
+  }
+  .lc-cell.name {
+    text-align: left; overflow: hidden; text-overflow: ellipsis;
+    font-family: 'Exo 2', sans-serif; font-size: 13px; font-weight: 600; color: var(--text);
+  }
+  .lc-head .lc-cell {
+    padding: 8px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text3); cursor: pointer; user-select: none; transition: color 0.15s;
+  }
+  .lc-head .lc-cell.name { font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 400; color: var(--text3); }
+  .lc-head .lc-cell:hover { color: var(--accent); }
+  .lc-head .lc-cell.lc-sorted { color: var(--accent); }
+  .lc-head .lc-cell.lc-sorted::after { content: ' ↓'; }
+  .lc-head .lc-cell.lc-sorted.lc-asc::after { content: ' ↑'; }
+  .lc-head .lc-cell.lc-nosort { cursor: default; }
+  .lc-head .lc-cell.lc-nosort:hover { color: var(--text3); }
+
+  .lc-cell.med { color: var(--accent); font-weight: 600; }
+  .lc-cell.avg { color: var(--gold); }
+  .lc-cell.max { color: var(--purple); }
+  .lc-cell.sd  { color: var(--text3); font-size: 11px; }
+
+  /* The "Info_not_found" bucket — samples whose light cone is unknown */
+  .lc-item.lc-unknown .lc-cell { color: var(--text3); }
+  .lc-item.lc-unknown .lc-cell.name { font-style: italic; font-weight: 400; }
+
+  .lc-bar-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
+  .lc-bar-bg { width: 44px; height: 4px; background: var(--bg); border-radius: 2px; overflow: hidden; flex-shrink: 0; }
+  .lc-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--teal)); }
+
+  .lc-dist-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.3);
+    color: var(--accent); font-family: 'Share Tech Mono', monospace; font-size: 10.5px;
+    border-radius: 5px; padding: 3px 8px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .lc-dist-btn:hover { background: rgba(56,189,248,0.16); border-color: var(--accent); color: var(--accent2); }
+  .lc-dist-btn svg { width: 11px; height: 11px; display: block; }
+  .lc-dist-btn.disabled { opacity: 0.3; cursor: not-allowed; filter: grayscale(1); }
+  .lc-dist-btn.disabled:hover { background: rgba(56,189,248,0.08); border-color: rgba(56,189,248,0.3); color: var(--accent); }

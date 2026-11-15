@@ -500,6 +500,103 @@
   .dist-tooltip .pct { color: var(--gold); }
 
   .dist-empty { text-align: center; padding: 60px 20px; color: var(--text3); font-family: 'Share Tech Mono', monospace; font-size: 12px; }
+    /* ── Light-cone drill-down (expandable per-character panel) ─────────────
+     Included by character_stats_template.html.j2 inside its main <style>.
+     Pairs with _lightcones_script.html.j2. The panel is a CSS-grid (not a
+     nested <table>) so it never picks up the host page's global th/td/tr
+     rules. Its height is FIXED (LC.PANEL_H in the script) with its own inner
+     scroll — the host page's virtual scroller relies on that to keep its row
+     offset maths exact. Keep the two 380 values in sync. */
+
+  th.lc-th { width: 38px; min-width: 38px; padding: 11px 4px 11px 10px; cursor: default; }
+  th.lc-th:hover { color: var(--text3); }
+  td.lc-toggle-cell { width: 38px; min-width: 38px; padding: 9px 4px 9px 10px; text-align: center; }
+
+  .lc-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; padding: 0; border-radius: 5px; cursor: pointer;
+    background: var(--panel2); border: 1px solid var(--border2); color: var(--text2);
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .lc-toggle svg { width: 12px; height: 12px; display: block; transition: transform 0.18s ease; }
+  .lc-toggle:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .lc-toggle[aria-expanded="true"] { background: rgba(56,189,248,0.12); border-color: var(--accent); color: var(--accent); }
+  .lc-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .lc-toggle:disabled { opacity: 0.25; cursor: not-allowed; }
+
+  tbody tr.lc-open, tbody tr.lc-open:hover { background: rgba(56,189,248,0.06); }
+
+  /* Expanded row: zero padding/border so its height is exactly the panel's */
+  tbody tr.lc-row, tbody tr.lc-row:hover { background: var(--bg2); border-bottom: none; }
+  tbody tr.lc-row > td { padding: 0; border: none; white-space: normal; }
+
+  .lc-panel {
+    position: sticky; left: 0; box-sizing: border-box; height: 380px;
+    display: flex; flex-direction: column; overflow: hidden;
+    background: var(--bg2);
+    border-top: 1px solid var(--border2); border-bottom: 1px solid var(--border2);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .lc-panel-head {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; flex-shrink: 0;
+    padding: 10px 16px 8px 20px;
+    font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 0.06em; color: var(--text3);
+  }
+  .lc-panel-head .lc-title { color: var(--accent); text-transform: uppercase; }
+  .lc-panel-head b { color: var(--accent2); font-weight: 600; }
+  .lc-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 10px 20px; }
+
+  .lc-grid {
+    display: grid; align-items: center; min-width: 1340px;
+    grid-template-columns: minmax(230px, 2.4fr) repeat(14, minmax(76px, 1fr)) 72px;
+  }
+  .lc-grid.lc-head { position: sticky; top: 0; z-index: 2; background: var(--panel2); border-bottom: 1px solid var(--border2); }
+  .lc-item { border-bottom: 1px solid rgba(30,45,71,0.6); transition: background 0.1s; }
+  .lc-item:hover { background: rgba(56,189,248,0.05); }
+
+  .lc-cell {
+    padding: 6px 8px; text-align: right; white-space: nowrap;
+    font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--text2);
+  }
+  .lc-cell.name {
+    text-align: left; overflow: hidden; text-overflow: ellipsis;
+    font-family: 'Exo 2', sans-serif; font-size: 13px; font-weight: 600; color: var(--text);
+  }
+  .lc-head .lc-cell {
+    padding: 8px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text3); cursor: pointer; user-select: none; transition: color 0.15s;
+  }
+  .lc-head .lc-cell.name { font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 400; color: var(--text3); }
+  .lc-head .lc-cell:hover { color: var(--accent); }
+  .lc-head .lc-cell.lc-sorted { color: var(--accent); }
+  .lc-head .lc-cell.lc-sorted::after { content: ' ↓'; }
+  .lc-head .lc-cell.lc-sorted.lc-asc::after { content: ' ↑'; }
+  .lc-head .lc-cell.lc-nosort { cursor: default; }
+  .lc-head .lc-cell.lc-nosort:hover { color: var(--text3); }
+
+  .lc-cell.med { color: var(--accent); font-weight: 600; }
+  .lc-cell.avg { color: var(--gold); }
+  .lc-cell.max { color: var(--purple); }
+  .lc-cell.sd  { color: var(--text3); font-size: 11px; }
+
+  /* The "Info_not_found" bucket — samples whose light cone is unknown */
+  .lc-item.lc-unknown .lc-cell { color: var(--text3); }
+  .lc-item.lc-unknown .lc-cell.name { font-style: italic; font-weight: 400; }
+
+  .lc-bar-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
+  .lc-bar-bg { width: 44px; height: 4px; background: var(--bg); border-radius: 2px; overflow: hidden; flex-shrink: 0; }
+  .lc-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--teal)); }
+
+  .lc-dist-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.3);
+    color: var(--accent); font-family: 'Share Tech Mono', monospace; font-size: 10.5px;
+    border-radius: 5px; padding: 3px 8px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .lc-dist-btn:hover { background: rgba(56,189,248,0.16); border-color: var(--accent); color: var(--accent2); }
+  .lc-dist-btn svg { width: 11px; height: 11px; display: block; }
+  .lc-dist-btn.disabled { opacity: 0.3; cursor: not-allowed; filter: grayscale(1); }
+  .lc-dist-btn.disabled:hover { background: rgba(56,189,248,0.08); border-color: rgba(56,189,248,0.3); color: var(--accent); }
   
   /* ── Previous-version difference (▲/▼ vs the earlier version) ───────────
      Shared by the character templates. Needs --green / --red / --gold /
@@ -703,6 +800,7 @@
       <table id="mainTable">
         <thead>
           <tr>
+            <th class="lc-th" title="Expand a row to see its light cones"></th>
             <th class="num">#</th>
             <th data-col="dim_key">Node</th>
             <th data-col="eid_range_key">Eid. Range</th>
@@ -762,7 +860,7 @@ const DIM_FIELD        = 'node';
 const DIM_LABEL        = 'Node';
 const DIM_GROUP_LABELS = {"0": "NODE 0 \u2014 All Nodes", "1": "NODE 1 \u2014 First Half", "2": "NODE 2 \u2014 Second Half", "3": "NODE 3 \u2014 Third Half"};
 const IS_LEGACY        = false;
-const COL_COUNT        = IS_LEGACY ? 16 : 19;
+const COL_COUNT        = (IS_LEGACY ? 16 : 19) + 1; // +1 = light-cone expander column
 const ROW_H    = 48;
 const OVERSCAN = 6;
 const VIEWPORT_H = 600;
@@ -805,6 +903,7 @@ function recompute() {
     return sortAsc ? (av > bv ? 1 : -1) : (av < bv ? 1 : -1);
   });
 
+  rebuildRowOffsets();
   updateMeta();
   document.querySelector('.table-scroll').scrollTop = 0;
   renderViewport();
@@ -886,7 +985,8 @@ function rowHTML(r, rank, fIdx) {
     <td>${eidDistHtml(r)}</td>
     <td class="num"><span class="score-num">${fmtPct(r['Eidolon_6_pct'])}</span>${PrevDiff.delta(r,'Eidolon_6_pct',1)}</td>`;
 
-  return `<tr>
+  return `<tr${LC.isOpen(r) ? ' class="lc-open"' : ''}>
+    ${LC.toggleCellHtml(r, fIdx)}
     <td class="rank-cell${rank<=3?' top3':''}">${rank}</td>
     <td><span class="dim-badge d${r.dim_key}">${r.dim_key}</span></td>
     ${eidRangeCell}
@@ -916,6 +1016,26 @@ function rowHTML(r, rank, fIdx) {
   ts.addEventListener('scroll', renderViewport, { passive: true });
 })();
 
+// Row offsets for the virtual scroller. Rows are normally ROW_H tall, but a row
+// whose light-cone panel is open is ROW_H + LC.PANEL_H, so the cumulative tops
+// are rebuilt whenever the filtered list changes or a panel opens/closes.
+let ROW_OFFSETS = new Float64Array(1);
+function rebuildRowOffsets() {
+  const n = filteredData.length;
+  const o = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) o[i + 1] = o[i] + ROW_H + (LC.isOpen(filteredData[i]) ? LC.PANEL_H : 0);
+  ROW_OFFSETS = o;
+}
+// Index of the row that contains vertical offset y (binary search).
+function rowIndexAt(y) {
+  let lo = 0, hi = filteredData.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (ROW_OFFSETS[mid] <= y) lo = mid; else hi = mid - 1;
+  }
+  return lo;
+}
+
 function renderViewport() {
   const tbody = document.getElementById('tableBody');
   const ts    = document.querySelector('.table-scroll');
@@ -926,10 +1046,10 @@ function renderViewport() {
   }
 
   const scrollTop  = ts.scrollTop;
-  const startIdx   = Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN);
-  const endIdx     = Math.min(filteredData.length, Math.ceil((scrollTop + VIEWPORT_H) / ROW_H) + OVERSCAN);
-  const padTop     = startIdx * ROW_H;
-  const padBottom  = (filteredData.length - endIdx) * ROW_H;
+  const startIdx   = Math.max(0, rowIndexAt(scrollTop) - OVERSCAN);
+  const endIdx     = Math.min(filteredData.length, rowIndexAt(scrollTop + VIEWPORT_H) + 1 + OVERSCAN);
+  const padTop     = ROW_OFFSETS[startIdx];
+  const padBottom  = ROW_OFFSETS[filteredData.length] - ROW_OFFSETS[endIdx];
 
   let html = '';
   if (padTop > 0) html += `<tr style="height:${padTop}px"><td colspan="${COL_COUNT}" style="padding:0;border:none"></td></tr>`;
@@ -942,11 +1062,12 @@ function renderViewport() {
       html += `<tr class="group-sep"><td colspan="${COL_COUNT}"><span class="group-label-${r.dim_key}">${lbl}</span></td></tr>`;
       lastDim = r.dim_key;
     }
-    html += rowHTML(r, i + 1, i);
+    html += rowHTML(r, i + 1, i) + LC.panelRowHtml(r, i);
   }
 
   if (padBottom > 0) html += `<tr style="height:${padBottom}px"><td colspan="${COL_COUNT}" style="padding:0;border:none"></td></tr>`;
   tbody.innerHTML = html;
+  LC.afterRender(tbody);
 }
 
 // ---- Distribution button (event-delegated) ----
@@ -1980,6 +2101,247 @@ const ColumnFilter = (() => {
   closeBtn.addEventListener('click', closeModal);
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal(); });
+})();
+</script>
+<script>
+// ── Light-cone drill-down ────────────────────────────────────────────────
+// Adds a ">" expander to every character row. Expanding it opens a fixed-
+// height panel directly under the row listing every light cone that
+// character was run with, using the nested `Lightcones_right` column
+// (STRUCT[] per character_stats row). Each entry carries:
+//   name, count (samples), Total_Sustains, Total_Full_Clears,
+//   Total_Samples_without_nulls (same value on every entry of one list),
+//   "Appearance Rate (%)", "Appearance Rate (%) (Without Nulls)",
+//   Sustain_Percentage, Full_Clear_Rate, Min/25th/Median/75th/Average/Max/
+//   Std Dev Scores, and its own "Scores Distributions" (STRUCT(Scores,count)[]).
+//
+// The "Info_not_found" entry is the left-join bucket for samples whose light
+// cone is unknown. It is kept and shown (muted), but always sinks to the
+// bottom regardless of the active sort, and has no "Without Nulls" rate.
+//
+// Score distributions are NOT drawn here — the Dist button hands the entry to
+// the shared distribution modal (window.openDistribution), which sorts the
+// bins, labels the ranges and draws the histogram exactly as it does for the
+// main table's rows.
+//
+// Contract with the host page (character_stats_template.html.j2):
+//   • calls LC.toggleCellHtml / LC.panelRowHtml / LC.isOpen / LC.afterRender
+//   • provides rebuildRowOffsets(), renderViewport(), filteredData, COL_COUNT,
+//     DIM_LABEL, IS_LEGACY, eidLabel(), fmtPct/fmtNum/fmtInt, fullStarCls()
+const LC = (() => {
+  const PANEL_H = 380;               // keep in sync with .lc-panel height in _lightcones_style
+  const UNKNOWN = 'Info_not_found';
+
+  // id → struct key. `str` = string column, `nosort` = not sortable.
+  const COLS = [
+    { id: 'name', key: 'name',                                 label: 'Light Cone',        str: true, title: 'Light cone name' },
+    { id: 'count', key: 'count',                               label: 'Samples',           title: 'Samples of this character using this light cone' },
+    { id: 'ar',  key: 'Appearance Rate (%)',                   label: 'App. %',            title: 'Appearance rate over ALL of this character\u2019s samples (includes unknown light cones)' },
+    { id: 'arwn', key: 'Appearance Rate (%) (Without Nulls)',  label: 'App. % (no nulls)', title: 'Appearance rate over only the samples where the light cone is known (excludes Info_not_found)' },
+    { id: 'tswn', key: 'Total_Samples_without_nulls',          label: 'Samples (no nulls)', title: 'Total_Samples_without_nulls \u2014 samples where the light cone is known. Same value on every row of this list.' },
+    { id: 'sp',  key: 'Sustain_Percentage',                    label: 'Sustain %',         title: 'Share of these samples that ran a sustain' },
+    { id: 'fcr', key: 'Full_Clear_Rate',                       label: 'Full Star %',       title: 'Share of these samples that full-cleared' },
+    { id: 'tfc', key: 'Total_Full_Clears',                     label: 'FS N',              title: 'Number of full clears' },
+    { id: 'min', key: 'Min Scores',                            label: 'Min' },
+    { id: 'p25', key: '25th Percentile Scores',                label: 'P25' },
+    { id: 'med', key: 'Median Scores',                         label: 'Median' },
+    { id: 'p75', key: '75th Percentile Scores',                label: 'P75' },
+    { id: 'avg', key: 'Average Scores',                        label: 'Avg' },
+    { id: 'max', key: 'Max Scores',                            label: 'Max' },
+    { id: 'sd',  key: 'Std Dev Scores',                        label: '\u03c3' },
+  ];
+
+  const open       = new Set();   // row keys that are expanded
+  const scrollMemo = new Map();   // row key → { top, left } of the panel's inner scroll
+  let sortId  = 'count';
+  let sortAsc = false;
+
+  const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+  const DIST_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>';
+
+  const esc = s => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  const rowKey = r => `${r.Character}|${r.dim_key}|${r.at_eidolon_level}|${r.up_to_eidolon_level}`;
+  const list   = r => (r && Array.isArray(r.Lightcones_right)) ? r.Lightcones_right : [];
+  const hasData = r => list(r).length > 0;
+  const isOpen  = r => hasData(r) && open.has(rowKey(r));
+  const colById = id => COLS.find(c => c.id === id) || COLS[1];
+
+  // ── Row decorations used by the host page's rowHTML() ──────────────────
+  function toggleCellHtml(r, fIdx) {
+    if (!hasData(r)) {
+      return `<td class="lc-toggle-cell"><button class="lc-toggle" type="button" disabled title="No light cone data for this row">${CHEV}</button></td>`;
+    }
+    const o = isOpen(r);
+    return `<td class="lc-toggle-cell"><button class="lc-toggle" type="button" data-fidx="${fIdx}" aria-expanded="${o}" title="${o ? 'Hide' : 'Show'} light cones (${list(r).length})">${CHEV}</button></td>`;
+  }
+
+  // ── Sorting: active column, Info_not_found always last, nulls last ─────
+  function sortedEntries(r) {
+    const col = colById(sortId);
+    const dir = sortAsc ? 1 : -1;
+    const arr = list(r).map((lc, i) => ({ lc, i }));
+    arr.sort((a, b) => {
+      const ua = a.lc.name === UNKNOWN, ub = b.lc.name === UNKNOWN;
+      if (ua !== ub) return ua ? 1 : -1;
+      const av = a.lc[col.key], bv = b.lc[col.key];
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      const d = col.str ? String(av).localeCompare(String(bv)) : (av - bv);
+      return d !== 0 ? dir * d : ((b.lc.count || 0) - (a.lc.count || 0));
+    });
+    return arr;
+  }
+
+  // ── The expanded panel (a full-width <tr> placed under its parent row) ─
+  function panelRowHtml(r, fIdx) {
+    if (!isOpen(r)) return '';
+    const key     = rowKey(r);
+    const items   = sortedEntries(r);
+    const known   = items.filter(x => x.lc.name !== UNKNOWN);
+    const unknown = items.find(x => x.lc.name === UNKNOWN);
+    const tswn    = items.length ? items[0].lc.Total_Samples_without_nulls : null;
+    const maxRate = Math.max(1e-9, ...known.map(x => x.lc['Appearance Rate (%) (Without Nulls)'] || 0));
+
+    const ctx = IS_LEGACY ? `${DIM_LABEL} ${r.dim_key}`
+                          : `${eidLabel(r.at_eidolon_level, r.up_to_eidolon_level)} \u00b7 ${DIM_LABEL} ${r.dim_key}`;
+
+    const head = `<div class="lc-grid lc-head">` +
+      COLS.map(c => {
+        const cls = ['lc-cell', c.id === 'name' ? 'name' : '',
+                     c.id === sortId ? 'lc-sorted' + (sortAsc ? ' lc-asc' : '') : ''].filter(Boolean).join(' ');
+        return `<div class="${cls}" data-lccol="${c.id}" title="${esc(c.title || c.label)}">${c.label}</div>`;
+      }).join('') +
+      `<div class="lc-cell lc-nosort"></div></div>`;
+
+    const body = items.map(({ lc, i }) => {
+      const isUnk = lc.name === UNKNOWN;
+      const dist  = lc['Scores Distributions'];
+      const hasD  = Array.isArray(dist) && dist.length > 0;
+      const arwn  = lc['Appearance Rate (%) (Without Nulls)'];
+      const fcr   = lc.Full_Clear_Rate;
+      const nameTitle = isUnk
+        ? 'Info_not_found \u2014 samples where this character\u2019s light cone could not be determined (incomplete roster data)'
+        : lc.name;
+      const arwnCell = (isUnk || arwn == null) ? '\u2014'
+        : `<div class="lc-bar-wrap"><div class="lc-bar-bg"><div class="lc-bar-fill" style="width:${Math.min(100, (arwn / maxRate) * 100).toFixed(1)}%"></div></div><span>${fmtPct(arwn, 2)}</span></div>`;
+      return `<div class="lc-grid lc-item${isUnk ? ' lc-unknown' : ''}">` +
+        `<div class="lc-cell name" title="${esc(nameTitle)}">${esc(lc.name)}</div>` +
+        `<div class="lc-cell">${fmtInt(lc.count)}</div>` +
+        `<div class="lc-cell">${fmtPct(lc['Appearance Rate (%)'], 2)}</div>` +
+        `<div class="lc-cell">${arwnCell}</div>` +
+        `<div class="lc-cell">${fmtInt(lc.Total_Samples_without_nulls)}</div>` +
+        `<div class="lc-cell">${fmtPct(lc.Sustain_Percentage)}</div>` +
+        `<div class="lc-cell ${fcr == null ? '' : fullStarCls(fcr)}">${fmtPct(fcr)}</div>` +
+        `<div class="lc-cell">${fmtInt(lc.Total_Full_Clears)}</div>` +
+        `<div class="lc-cell">${fmtNum(lc['Min Scores'], 1)}</div>` +
+        `<div class="lc-cell">${fmtNum(lc['25th Percentile Scores'], 1)}</div>` +
+        `<div class="lc-cell med">${fmtNum(lc['Median Scores'], 1)}</div>` +
+        `<div class="lc-cell">${fmtNum(lc['75th Percentile Scores'], 1)}</div>` +
+        `<div class="lc-cell avg">${fmtNum(lc['Average Scores'], 2)}</div>` +
+        `<div class="lc-cell max">${fmtNum(lc['Max Scores'], 1)}</div>` +
+        `<div class="lc-cell sd">${fmtNum(lc['Std Dev Scores'], 2)}</div>` +
+        `<div class="lc-cell"><button class="lc-dist-btn${hasD ? '' : ' disabled'}" type="button" data-fidx="${fIdx}" data-li="${i}" title="View score distribution"${hasD ? '' : ' disabled'}>${DIST_ICON}Dist</button></div>` +
+        `</div>`;
+    }).join('');
+
+    const summary =
+      `<span class="lc-title">Light cones \u00b7 ${esc(r.Character)}</span>` +
+      `<span>${esc(ctx)}</span>` +
+      `<span><b>${known.length}</b> light cone${known.length === 1 ? '' : 's'}</span>` +
+      `<span><b>${fmtInt(tswn)}</b> samples with a known light cone</span>` +
+      (unknown ? `<span><b>${fmtInt(unknown.lc.count)}</b> unknown (${UNKNOWN})</span>` : '');
+
+    return `<tr class="lc-row" data-lckey="${esc(key)}"><td colspan="${COL_COUNT}">` +
+      `<div class="lc-panel" style="height:${PANEL_H}px">` +
+      `<div class="lc-panel-head">${summary}</div>` +
+      `<div class="lc-scroll" data-lckey="${esc(key)}">${head}${body}</div>` +
+      `</div></td></tr>`;
+  }
+
+  // ── Post-render: size panels to the visible table width (they are sticky,
+  //    so they stay in view while the wide table scrolls sideways) and
+  //    restore each panel's inner scroll, which a re-render would reset. ──
+  function afterRender(tbody) {
+    const ts = tbody.closest('.table-scroll');
+    const w  = ts ? Math.max(480, ts.clientWidth - 2) : 0;
+    tbody.querySelectorAll('.lc-panel').forEach(p => { if (w) p.style.width = w + 'px'; });
+    tbody.querySelectorAll('.lc-scroll').forEach(el => {
+      const m = scrollMemo.get(el.dataset.lckey);
+      if (m) { el.scrollTop = m.top; el.scrollLeft = m.left; }
+    });
+  }
+
+  // ── Interaction ────────────────────────────────────────────────────────
+  function revealPanel(key) {
+    requestAnimationFrame(() => {
+      for (const tr of document.querySelectorAll('#tableBody tr.lc-row')) {
+        if (tr.dataset.lckey === key) { tr.scrollIntoView({ block: 'nearest' }); break; }
+      }
+    });
+  }
+
+  function toggle(r) {
+    const key = rowKey(r);
+    const opening = !open.has(key);
+    if (opening) open.add(key); else { open.delete(key); scrollMemo.delete(key); }
+    rebuildRowOffsets();   // row heights changed → refresh the virtual scroller's offsets
+    renderViewport();
+    if (opening) revealPanel(key);
+  }
+
+  function openDistribution(r, lc) {
+    if (typeof window.openDistribution !== 'function') return;
+    const chip = (v, l) => `<div class="dist-meta-chip"><span class="v">${v}</span><div class="l">${l}</div></div>`;
+    const ctxChip = IS_LEGACY
+      ? chip(esc(r.dim_key), esc(DIM_LABEL))
+      : chip(eidLabel(r.at_eidolon_level, r.up_to_eidolon_level), `${esc(DIM_LABEL)} ${esc(r.dim_key)}`);
+    const meta = ctxChip + chip(fmtPct(lc.Sustain_Percentage), 'Sustain') + chip(fmtPct(lc.Full_Clear_Rate), 'Full Star');
+    // " + " in the label makes the modal show the character's icon on the tab.
+    window.openDistribution({ Scores_Distributions: lc['Scores Distributions'] }, `${r.Character} + ${lc.name}`, meta);
+  }
+
+  const tbodyEl = document.getElementById('tableBody');
+  if (tbodyEl) {
+    tbodyEl.addEventListener('click', (e) => {
+      const tg = e.target.closest('.lc-toggle');
+      if (tg) {
+        if (tg.disabled) return;
+        const r = filteredData[parseInt(tg.dataset.fidx, 10)];
+        if (r) toggle(r);
+        return;
+      }
+      const hd = e.target.closest('[data-lccol]');
+      if (hd) {
+        const id = hd.dataset.lccol;
+        if (sortId === id) sortAsc = !sortAsc;
+        else { sortId = id; sortAsc = !!colById(id).str; }
+        renderViewport();
+        return;
+      }
+      const db = e.target.closest('.lc-dist-btn');
+      if (db && !db.disabled) {
+        const r  = filteredData[parseInt(db.dataset.fidx, 10)];
+        const lc = r && list(r)[parseInt(db.dataset.li, 10)];
+        if (lc) openDistribution(r, lc);
+      }
+    });
+
+    // scroll doesn't bubble — capture it so each panel's position survives re-renders
+    tbodyEl.addEventListener('scroll', (e) => {
+      const el = e.target;
+      if (el && el.classList && el.classList.contains('lc-scroll')) {
+        scrollMemo.set(el.dataset.lckey, { top: el.scrollTop, left: el.scrollLeft });
+      }
+    }, true);
+  }
+
+  window.addEventListener('resize', () => { if (tbodyEl) afterRender(tbodyEl); });
+
+  return { PANEL_H, isOpen, hasData, toggleCellHtml, panelRowHtml, afterRender };
 })();
 </script>
 <script>

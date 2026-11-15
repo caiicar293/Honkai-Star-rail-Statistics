@@ -203,6 +203,7 @@
 {% include "_version_switch_style.html.j2" %}
   {% include "_column_filter_style.html.j2" %}
   {% include "_distribution_modal_style.html.j2" %}
+  {% include "_lightcones_style.html.j2" %}
   {% include "_prev_diff_style.html.j2" %}
   {% include "_site_nav_style.html.j2" %}
 </style>
@@ -282,6 +283,7 @@
       <table id="mainTable">
         <thead>
           <tr>
+            <th class="lc-th" title="Expand a row to see its light cones"></th>
             <th class="num">#</th>
             <th data-col="dim_key">{{ dim_label }}</th>
             {% if not is_legacy %}<th data-col="eid_range_key">Eid. Range</th>{% endif %}
@@ -317,7 +319,7 @@ const DIM_FIELD        = '{{ dim_field }}';
 const DIM_LABEL        = '{{ dim_label }}';
 const DIM_GROUP_LABELS = {{ dim_group_labels_json }};
 const IS_LEGACY        = {{ 'true' if is_legacy else 'false' }};
-const COL_COUNT        = IS_LEGACY ? 16 : 19;
+const COL_COUNT        = (IS_LEGACY ? 16 : 19) + 1; // +1 = light-cone expander column
 const ROW_H    = 48;
 const OVERSCAN = 6;
 const VIEWPORT_H = 600;
@@ -360,6 +362,7 @@ function recompute() {
     return sortAsc ? (av > bv ? 1 : -1) : (av < bv ? 1 : -1);
   });
 
+  rebuildRowOffsets();
   updateMeta();
   document.querySelector('.table-scroll').scrollTop = 0;
   renderViewport();
@@ -441,7 +444,8 @@ function rowHTML(r, rank, fIdx) {
     <td>${eidDistHtml(r)}</td>
     <td class="num"><span class="score-num">${fmtPct(r['Eidolon_6_pct'])}</span>${PrevDiff.delta(r,'Eidolon_6_pct',1)}</td>`;
 
-  return `<tr>
+  return `<tr${LC.isOpen(r) ? ' class="lc-open"' : ''}>
+    ${LC.toggleCellHtml(r, fIdx)}
     <td class="rank-cell${rank<=3?' top3':''}">${rank}</td>
     <td><span class="dim-badge d${r.dim_key}">${r.dim_key}</span></td>
     ${eidRangeCell}
@@ -471,6 +475,26 @@ function rowHTML(r, rank, fIdx) {
   ts.addEventListener('scroll', renderViewport, { passive: true });
 })();
 
+// Row offsets for the virtual scroller. Rows are normally ROW_H tall, but a row
+// whose light-cone panel is open is ROW_H + LC.PANEL_H, so the cumulative tops
+// are rebuilt whenever the filtered list changes or a panel opens/closes.
+let ROW_OFFSETS = new Float64Array(1);
+function rebuildRowOffsets() {
+  const n = filteredData.length;
+  const o = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) o[i + 1] = o[i] + ROW_H + (LC.isOpen(filteredData[i]) ? LC.PANEL_H : 0);
+  ROW_OFFSETS = o;
+}
+// Index of the row that contains vertical offset y (binary search).
+function rowIndexAt(y) {
+  let lo = 0, hi = filteredData.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (ROW_OFFSETS[mid] <= y) lo = mid; else hi = mid - 1;
+  }
+  return lo;
+}
+
 function renderViewport() {
   const tbody = document.getElementById('tableBody');
   const ts    = document.querySelector('.table-scroll');
@@ -481,10 +505,10 @@ function renderViewport() {
   }
 
   const scrollTop  = ts.scrollTop;
-  const startIdx   = Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN);
-  const endIdx     = Math.min(filteredData.length, Math.ceil((scrollTop + VIEWPORT_H) / ROW_H) + OVERSCAN);
-  const padTop     = startIdx * ROW_H;
-  const padBottom  = (filteredData.length - endIdx) * ROW_H;
+  const startIdx   = Math.max(0, rowIndexAt(scrollTop) - OVERSCAN);
+  const endIdx     = Math.min(filteredData.length, rowIndexAt(scrollTop + VIEWPORT_H) + 1 + OVERSCAN);
+  const padTop     = ROW_OFFSETS[startIdx];
+  const padBottom  = ROW_OFFSETS[filteredData.length] - ROW_OFFSETS[endIdx];
 
   let html = '';
   if (padTop > 0) html += `<tr style="height:${padTop}px"><td colspan="${COL_COUNT}" style="padding:0;border:none"></td></tr>`;
@@ -497,11 +521,12 @@ function renderViewport() {
       html += `<tr class="group-sep"><td colspan="${COL_COUNT}"><span class="group-label-${r.dim_key}">${lbl}</span></td></tr>`;
       lastDim = r.dim_key;
     }
-    html += rowHTML(r, i + 1, i);
+    html += rowHTML(r, i + 1, i) + LC.panelRowHtml(r, i);
   }
 
   if (padBottom > 0) html += `<tr style="height:${padBottom}px"><td colspan="${COL_COUNT}" style="padding:0;border:none"></td></tr>`;
   tbody.innerHTML = html;
+  LC.afterRender(tbody);
 }
 
 // ---- Distribution button (event-delegated) ----
@@ -744,6 +769,7 @@ async function initializeApp() {
 </script>
 {% include "_column_filter_script.html.j2" %}
 {% include "_distribution_modal_script.html.j2" %}
+{% include "_lightcones_script.html.j2" %}
 {% include "_prev_diff_script.html.j2" %}
 <script>
 ColumnFilter.attach('#mainTable', () => RAW_DATA, recompute);

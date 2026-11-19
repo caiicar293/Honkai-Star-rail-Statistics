@@ -208,13 +208,15 @@ class HonkaiStatistics_V2_Anomaly_Batch:
         )
         
         if self.by_ed_inclusive:
-            
-            for df in [lf_single, self.base_data]:
-                df = df.filter(pl.col("max_eidolon") >= self.by_ed)
-                df = df.with_columns(
-                    pl.lit(self.by_ed).alias("at_eidolon_level"),
-                    pl.lit(self.by_ed).alias("up_to_eidolon_level")
-                )
+                            
+            lf_single = lf_single.filter(pl.col("max_eidolon") == self.by_ed).with_columns(
+                pl.lit(self.by_ed).alias("at_eidolon_level"),
+                pl.lit(self.by_ed).alias("up_to_eidolon_level")
+            )
+            self.base_data = self.base_data.filter(pl.col("max_eidolon") == self.by_ed).with_columns(
+                pl.lit(self.by_ed).alias("at_eidolon_level"),
+                pl.lit(self.by_ed).alias("up_to_eidolon_level")
+            )
                         
         elif self.by_ed == "all":
             
@@ -231,7 +233,6 @@ class HonkaiStatistics_V2_Anomaly_Batch:
                     pl.lit(eidolon_end).alias("up_to_eidolon_level")
                 )
                 lf_frames.append(df)
-           
             
             
                 df1 = self.base_data.filter(
@@ -246,8 +247,16 @@ class HonkaiStatistics_V2_Anomaly_Batch:
             self.base_data = pl.concat(char_lf_frames, how="vertical")
                             
         else:
-            for df in [lf_single, self.base_data]:
-                df = df.filter(
+            
+            lf_single = lf_single.filter(
+                (pl.col('max_eidolon') >= self.by_ed_start) &
+                (pl.col('max_eidolon') <= self.by_ed_end)
+            ).with_columns(
+                pl.lit(self.by_ed_start).alias("at_eidolon_level"),
+                pl.lit(self.by_ed_end).alias("up_to_eidolon_level")
+            )
+            
+            self.base_data = self.base_data.filter(
                     (pl.col('max_eidolon') >= self.by_ed_start) &
                     (pl.col('max_eidolon') <= self.by_ed_end)
                 ).with_columns(

@@ -126,8 +126,11 @@ SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 RELEASE_PHASE_RE = re.compile(r"^\d+\.\d+\.\d+$")
 ID_RE = re.compile(r"^\d{4}$")
 
-# Separator used inside variant names, e.g. "Dan Heng • Imbibitor Lunae".
+# Separators used inside variant names, e.g. "Dan Heng • Imbibitor Lunae"
+# (U+2022 bullet) and "Aeon ★ Aha" (U+2605 black star).
 NAME_BULLET = "\u2022"
+NAME_STAR = "\u2605"
+NAME_SEPARATORS = (NAME_BULLET, NAME_STAR)
 
 
 def _load(path):
@@ -344,19 +347,24 @@ class TestCharactersJson(unittest.TestCase):
                     name, unicodedata.normalize("NFC", name),
                     f"{name!r}: not NFC-normalised -- retype the name",
                 )
-                if NAME_BULLET in name:
+                present = [sep for sep in NAME_SEPARATORS if sep in name]
+                self.assertLessEqual(
+                    len(present), 1,
+                    f"{name!r}: use a single separator style, found {present!r}",
+                )
+                for separator in present:
                     self.assertEqual(
-                        name.count(NAME_BULLET), 1,
-                        f"{name!r}: variant names use exactly one {NAME_BULLET!r} separator",
+                        name.count(separator), 1,
+                        f"{name!r}: variant names use exactly one {separator!r} separator",
                     )
                     self.assertIn(
-                        f" {NAME_BULLET} ", name,
-                        f"{name!r}: the {NAME_BULLET!r} separator must be surrounded by single spaces",
+                        f" {separator} ", name,
+                        f"{name!r}: the {separator!r} separator must be surrounded by single spaces",
                     )
                 for ch in name:
                     if ord(ch) > 127:
                         self.assertIn(
-                            ch, (NAME_BULLET,),
+                            ch, NAME_SEPARATORS,
                             f"{name!r}: unexpected non-ASCII character {ch!r} "
                             f"({unicodedata.name(ch, '?')}, U+{ord(ch):04X})",
                         )

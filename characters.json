@@ -1148,6 +1148,18 @@
     "role": [
       "sustain"
     ]
+  },
+    "Aeon ★ Aha": {
+    "id": "1511",
+    "rarity": 5,
+    "path": "Elation",
+    "element": "Quantum",
+    "availability": "Limited 5*",
+    "slug": "aha",
+    "release_phase": "4.7.1",
+    "role": [
+      "amplifier"
+    ]
   }
 
 }

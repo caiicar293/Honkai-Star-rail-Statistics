@@ -1267,10 +1267,18 @@ class HonkaiStatistics_Legacy_Batch:
                 .agg([
                     pl.count("uid").alias("count"),
                     pl.col(self.score_col).alias("scores"),
+                    pl.col("has_sustain").sum().alias("Total_Sustains"),
+                    pl.col("is_full_clear").sum().alias("Total_Full_Clears"),
                 ])
                 .group_by(group_keys + ["cons"])
                 .agg(
-                    pl.struct([pl.col(gear_col).alias("name"), "count", "scores"]).alias(alias)
+                    pl.struct([
+                        pl.col(gear_col).alias("name"),
+                        "count",
+                        "scores",
+                        "Total_Sustains",
+                        "Total_Full_Clears",
+                    ]).alias(alias)
                 )
                 .with_columns(
                     (pl.lit(f"{alias}_Eidolon ") + pl.col("cons").cast(pl.String)).alias("_col_label")
@@ -1953,7 +1961,8 @@ class HonkaiStatistics_Legacy_Batch:
         Columns
         -------
         version, floor, node, Character, Eidolon, Category, Gear_Name,
-        Usage, Usage_Rate,
+        Usage, Usage_Rate, Total_Sustains, Sustain_Percentage,
+        Total_Full_Clears, Full_Clear_Rate,
         Avg_{metric}, 25th Percentile {metric}, Median_{metric},
         75th Percentile {metric}, Min_{metric}, Max_{metric}, Std_{metric}
 
@@ -1987,6 +1996,8 @@ class HonkaiStatistics_Legacy_Batch:
                         pl.col(col_name).struct.field("name").alias("Gear_Name"),
                         pl.col(col_name).struct.field("count").alias("Usage"),
                         pl.col(col_name).struct.field("scores").alias("_scores"),
+                        pl.col(col_name).struct.field("Total_Sustains"),
+                        pl.col(col_name).struct.field("Total_Full_Clears"),
                     ])
                     .filter(pl.col("Gear_Name") != "Info_not_found")
                     .drop(col_name)
@@ -2001,6 +2012,8 @@ class HonkaiStatistics_Legacy_Batch:
                     )
                     .with_columns([
                         (pl.col("Usage") / pl.col("_total_usage")).alias("Usage_Rate"),
+                        sustain_pct_expr("Total_Sustains", "Usage"),
+                        full_clear_rate_expr("Total_Full_Clears", "Usage"),
                         *gear_stats_exprs("_scores", m, style="legacy"),
                         pl.lit(f"Eidolon {level}").alias("Eidolon"),
                         pl.lit(gear_type).alias("Category"),
@@ -2012,6 +2025,8 @@ class HonkaiStatistics_Legacy_Batch:
                     vk + [
                         "Character", "Eidolon", "Category", "Gear_Name",
                         "Usage", "Usage_Rate",
+                        "Total_Sustains", "Sustain_Percentage",
+                        "Total_Full_Clears", "Full_Clear_Rate",
                         f"Avg_{m}", f"25th Percentile {m}", f"Median_{m}",
                         f"75th Percentile {m}", f"Min_{m}", f"Max_{m}", f"Std_{m}", f"{m} Distributions",
                     ]

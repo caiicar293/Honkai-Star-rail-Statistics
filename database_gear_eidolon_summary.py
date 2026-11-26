@@ -213,6 +213,8 @@ class HonkaiGearEidolonSummaryAnalyzer:
 
                     -- Usage
                     SUM(Usage)                                                              AS Total_Usage,
+                    SUM(Total_Sustains)                                                     AS Total_Sustains,
+                    SUM(Total_Full_Clears)                                                  AS Total_Full_Clears,
                     ROUND(
                         100.0 * SUM(Total_Sustains) / NULLIF(SUM(Usage), 0),      
                         2

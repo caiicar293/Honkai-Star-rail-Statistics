@@ -693,6 +693,8 @@ class HonkaiDataPlatform:
             (self._standardize(scraper.get_archetype_df(), mode, v, e, f, n, era), f"{prefix}_stats_archetypes"),
             (self._standardize(scraper.get_team_df(), mode, v, e, f, n, era), f"{prefix}_stats_teams"),
             (self._standardize(scraper.get_duos_stats(), mode, v, e, f, n, era), f"{prefix}_stats_duos"),
+            (self._standardize(scraper.get_trios_stats(), mode, v, e, f, n, era), f"{prefix}_stats_trios"),
+            (self._standardize(scraper.get_quos_stats(), mode, v, e, f, n, era), f"{prefix}_stats_quos"),
             (self._standardize(scraper.plot_statistics_all(output=False), mode, v, e, f, n, era), f"{prefix}_stats_distributions"),
         ]
 
@@ -877,6 +879,8 @@ class HonkaiDataPlatform:
                 f"{prefix}_stats_eidolon_performance",
                 f"{prefix}_stats_teams",
                 f"{prefix}_stats_duos",
+                f"{prefix}_stats_trios",
+                f"{prefix}_stats_quos",
                 f"{prefix}_stats_distributions",
                 f"{prefix}_stats_dual_or_triple_archetypes",
                 f"{prefix}_stats_dual_or_triple_teams",

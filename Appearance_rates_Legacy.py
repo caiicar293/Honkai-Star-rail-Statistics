@@ -1304,6 +1304,7 @@ class HonkaiStatistics_Legacy_Batch:
         self.team_stats = (
             lf.with_columns(
                 pl.concat_list(char_cols)
+                  .list.drop_nulls()
                   .list.eval(pl.element().sort_by(pl.element().replace_strict(char_to_index, default=999)))
                   .alias("team_key")
             )
@@ -1335,23 +1336,83 @@ class HonkaiStatistics_Legacy_Batch:
             ])
         )
 
-        # Duos
-        exploded = (
+        # ------------------------------------------------------------------
+        # Duos / Trios / Quadruples  (a-priori rule frames — mirrors V2 batch)
+        # ------------------------------------------------------------------
+        # One row per (team, single character); the full team stays in
+        # Consequent / Consequent2 so we can subtract from it below.
+        self.result = (
             self.team_stats
-            .with_columns(pl.col("team_key").alias("Consequent"))
+            .with_columns([
+                pl.col("team_key").alias("Consequent"),
+                pl.col("team_key").alias("Consequent2"),
+            ])
             .explode("team_key")
-            .explode("Consequent")
-            .filter(pl.col("team_key") != pl.col("Consequent"))
         )
-        self.duos = exploded.group_by(
+
+        # Unordered pairs only: keep the pair whose sort index rises.
+        result2 = self.result.explode("Consequent")
+        result3 = result2.filter(
+            pl.col("team_key").replace_strict(char_to_index, default=999)
+            < pl.col("Consequent").replace_strict(char_to_index, default=999)
+        )
+        new1 = result3.with_columns(
+            pl.concat_list("team_key", "Consequent").alias("duo")
+        )
+
+        # Duos: Antecedent -> Consequent
+        self.d1 = result3.group_by(
             seg_keys + [pl.col("team_key").alias("Antecedent"), "Consequent"]
         ).agg([
             pl.col("Samples").sum(),
             pl.col("Scores").list.explode().alias("Scores"),
-         
             pl.col("Total_Sustains").sum(),
-            pl.col("Total_Full_Clears").sum()
+            pl.col("Total_Full_Clears").sum(),
         ])
+        self.duos = self.d1
+
+        # Characters left over once the duo is removed from the team
+        new2 = new1.drop(["archetype_key", "team_key", "Consequent"])
+        self.d2 = (
+            new2.with_columns(
+                Consequent3=pl.col("Consequent2").list.set_symmetric_difference(pl.col("duo"))
+            )
+            .filter(pl.col("Consequent3").list.len() >= 1)
+        )
+
+        # Trios: leftover character -> duo pair
+        self.d25 = self.d2.explode("Consequent3")
+        self.d3  = self.d25.with_columns(pl.col("duo").list.join(","))
+        self.d4 = self.d3.group_by(
+            seg_keys + [pl.col("Consequent3").alias("Antecedent"), pl.col("duo").alias("Consequent")]
+        ).agg([
+            pl.col("Samples").sum(),
+            pl.col("Scores").list.explode().alias("Scores"),
+            pl.col("Total_Sustains").sum(),
+            pl.col("Total_Full_Clears").sum(),
+        ])
+
+        # Quads: single character -> the other three
+        self.d5 = (
+            self.result
+            .with_columns(
+                Consequent=pl.col("Consequent").list.set_symmetric_difference(pl.concat_list("team_key"))
+            )
+            .filter(pl.col("Consequent").list.len() == 3)
+            .with_columns(pl.col("Consequent").list.join(","))
+            .drop("archetype_key")
+            .rename({"team_key": "Antecedent"})
+        )
+
+        # Quads: duo -> the remaining characters
+        self.d6 = (
+            self.d2
+            .rename({"Consequent3": "Consequent", "duo": "Antecedent"})
+            .with_columns([
+                pl.col("Consequent").list.join(","),
+                pl.col("Antecedent").list.join(","),
+            ])
+        )
 
         self.total_samples_df = (
             lf.group_by(seg_keys)
@@ -1618,49 +1679,95 @@ class HonkaiStatistics_Legacy_Batch:
             f"75th Percentile {m}", f"Average {m}", f"Max {m}", f"Std Dev {m}", f"{m} Distributions",
         ])
 
+    # ------------------------------------------------------------------
+    # A-priori association metrics (shared by duos / trios / quos)
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _association_metric_exprs() -> list[pl.Expr]:
+        """Lift / leverage / conviction / Zhang / certainty / Jaccard.
+
+        Expects `support`, `support_A` and `support_C` to be present.
+        """
+        return [
+            (pl.col("confidence") / pl.col("support_C")).alias("lift"),
+            (pl.col("support") - pl.col("support_A") * pl.col("support_C")).alias("leverage"),
+            ((1 - pl.col("support_C")) / (1 - pl.col("confidence") + 1e-7)).alias("conviction"),
+            (
+                (pl.col("support") - pl.col("support_A") * pl.col("support_C")) /
+                pl.max_horizontal(
+                    pl.col("support") * (1 - pl.col("support_A")),
+                    pl.col("support_A") * (pl.col("support_C") - pl.col("support")),
+                    1e-7
+                )
+            ).alias("zhang"),
+            (
+                pl.when(pl.col("confidence") >= pl.col("support_C"))
+                .then((pl.col("confidence") - pl.col("support_C")) / pl.max_horizontal(1 - pl.col("support_C"), 1e-7))
+                .otherwise((pl.col("confidence") - pl.col("support_C")) / pl.max_horizontal(pl.col("support_C"), 1e-7))
+            ).alias("certainty"),
+            (
+                pl.col("support") / (pl.col("support_A") + pl.col("support_C") - pl.col("support") + 1e-7)
+            ).alias("jaccard"),
+        ]
+
     def get_duos_stats(self) -> pl.DataFrame:
+        """Duo rules in both directions, each with its no-consequent baseline."""
         vk = self._VER_KEYS
         m  = self.metric
 
-        char_freq = (
+        select_char = (
             self.char_stats
-            .join(self.total_samples_df, on=vk, how="left")
+            .select(vk + ["Character", "Total_Samples", "Total_Sustains",
+                          "Total_Full_Clears", pl.col("Total_Scores").list.sum()])
+            .lazy()
+        )
+        char_freq = (
+            select_char
+            .join(self.total_samples_df.lazy(), on=vk, how="left")
             .select(vk + ["Character",
                           (pl.col("Total_Samples") / pl.col("version_total_samples")).alias("char_support")])
         )
         rules = (
-            self.duos
+            self.d1.lazy()
             .join(char_freq, left_on=vk + ["Antecedent"], right_on=vk + ["Character"], how="left")
             .rename({"char_support": "support_A"})
             .join(char_freq, left_on=vk + ["Consequent"], right_on=vk + ["Character"], how="left")
             .rename({"char_support": "support_C"})
-            .join(self.total_samples_df, on=vk, how="left")
+            .join(self.total_samples_df.lazy(), on=vk, how="left")
         )
+        df_copy  = rules.with_columns(*self._score_stats_exprs("Scores")).drop("Scores")
+        df_copy1 = df_copy.with_columns(
+            Consequent = pl.col("Antecedent"),
+            support_C  = pl.col("support_A"),
+            Antecedent = pl.col("Consequent"),
+            support_A  = pl.col("support_C"),
+        )
+        rules = pl.concat([df_copy, df_copy1], how="diagonal")
+
+        # Antecedent totals, minus this rule's own samples, give the
+        # "antecedent without the consequent" baseline.
         return (
             rules
+            .join(
+                select_char.rename({
+                    "Total_Samples": "Samples",
+                    "Total_Scores":  "Average_Scores_Without_Consequent",
+                }),
+                left_on=vk + ["Antecedent"], right_on=vk + ["Character"], how="left",
+            )
+            .with_columns([
+                (pl.col("Samples_right") - pl.col("Samples")).alias("Samples_right"),
+                (pl.col("Total_Sustains_right") - pl.col("Total_Sustains")).alias("Total_Sustains_right"),
+                (pl.col("Total_Full_Clears_right") - pl.col("Total_Full_Clears")).alias("Total_Full_Clears_right"),
+                (
+                    (pl.col("Average_Scores_Without_Consequent") - pl.col("Samples") * pl.col(f"Average {m}"))
+                    / (pl.col("Samples_right") - pl.col("Samples"))
+                ).round(2).alias("Average_Scores_Without_Consequent"),
+            ])
             .with_columns((pl.col("Samples") / pl.col("version_total_samples")).alias("support"))
             .with_columns((pl.col("support") / pl.col("support_A")).alias("confidence"))
-            .with_columns([
-                (pl.col("confidence") / pl.col("support_C")).alias("lift"),
-                (pl.col("support") - pl.col("support_A") * pl.col("support_C")).alias("leverage"),
-                ((1 - pl.col("support_C")) / (1 - pl.col("confidence") + 1e-7)).alias("conviction"),
-                (
-                    (pl.col("support") - pl.col("support_A") * pl.col("support_C")) /
-                    pl.max_horizontal(
-                        pl.col("support") * (1 - pl.col("support_A")),
-                        pl.col("support_A") * (pl.col("support_C") - pl.col("support")),
-                        1e-7
-                    )
-                ).alias("zhang"),
-                (
-                    pl.when(pl.col("confidence") >= pl.col("support_C"))
-                    .then((pl.col("confidence") - pl.col("support_C")) / pl.max_horizontal(1 - pl.col("support_C"), 1e-7))
-                    .otherwise((pl.col("confidence") - pl.col("support_C")) / pl.max_horizontal(pl.col("support_C"), 1e-7))
-                ).alias("certainty"),
-                (
-                    pl.col("support") / (pl.col("support_A") + pl.col("support_C") - pl.col("support") + 1e-7)
-                ).alias("jaccard")
-            ])
+            .with_columns(self._association_metric_exprs())
             .select(vk + [
                 "Antecedent", "Consequent", "Samples",
                 appearance_rate_expr("Samples", "version_total_samples"),
@@ -1675,11 +1782,170 @@ class HonkaiStatistics_Legacy_Batch:
                 sustain_pct_expr("Total_Sustains", "Samples"),
                 pl.col("Total_Full_Clears"),
                 full_clear_rate_expr("Total_Full_Clears", "Samples"),
-                *self._score_stats_exprs("Scores"),
+                cs.contains(m),
+                pl.col("Samples_right").alias("Samples_Without_Consequent"),
+                pl.col("Average_Scores_Without_Consequent").alias(f"Average {m} Without Consequent"),
+                pl.col("Total_Sustains_right").alias("Sustains_Without_Consequent"),
+                sustain_pct_expr("Total_Sustains_right", "Samples_right",
+                                 "Sustain_Percentage_Without_Consequent"),
+                pl.col("Total_Full_Clears_right").alias("Total_Full_Clears_Without_Consequent"),
+                full_clear_rate_expr("Total_Full_Clears_right", "Samples_right",
+                                     "Full_Clear_Rate_Without_Consequent"),
             ])
             .sort(vk + ["Lift"], descending=[True, True, False, True])
+            .collect()
         )
-        
+
+    def get_trios_stats(self) -> pl.DataFrame:
+        """Trio rules (character -> duo pair) in both directions."""
+        vk = self._VER_KEYS
+        m  = self.metric
+
+        char_freq = self.char_stats.select(vk + ["Character", "Total_Samples"]).lazy()
+        duo_freq = (
+            self.d1
+            .select(vk + ["Antecedent", "Consequent", pl.col("Samples").alias("Total_Samples")])
+            .with_columns(pl.concat_list("Antecedent", "Consequent").alias("Character"))
+            .with_columns(pl.col("Character").list.join(","))
+            .lazy()
+        )
+        supports = (
+            pl.concat([char_freq, duo_freq], how="diagonal")
+            .join(self.total_samples_df.lazy(), on=vk, how="left")
+            .select(vk + ["Character",
+                          (pl.col("Total_Samples") / pl.col("version_total_samples")).alias("char_support")])
+        )
+        rules = (
+            self.d4.lazy()
+            .join(supports, left_on=vk + ["Antecedent"], right_on=vk + ["Character"], how="left")
+            .rename({"char_support": "support_A"})
+            .join(supports, left_on=vk + ["Consequent"], right_on=vk + ["Character"], how="left")
+            .rename({"char_support": "support_C"})
+            .join(self.total_samples_df.lazy(), on=vk, how="left")
+        )
+        df_copy  = rules.with_columns(*self._score_stats_exprs("Scores")).drop("Scores")
+        df_copy1 = df_copy.with_columns(
+            Consequent = pl.col("Antecedent"),
+            support_C  = pl.col("support_A"),
+            Antecedent = pl.col("Consequent"),
+            support_A  = pl.col("support_C"),
+        )
+        rules = pl.concat([df_copy, df_copy1], how="diagonal")
+
+        return (
+            rules
+            .with_columns((pl.col("Samples") / pl.col("version_total_samples")).alias("support"))
+            .with_columns((pl.col("support") / pl.col("support_A")).alias("confidence"))
+            .with_columns(self._association_metric_exprs())
+            .select(vk + [
+                "Antecedent", "Consequent", "Samples",
+                appearance_rate_expr("Samples", "version_total_samples"),
+                pl.col("confidence").round(3).alias("Confidence"),
+                pl.col("lift").round(3).alias("Lift"),
+                pl.col("leverage").round(4).alias("Leverage"),
+                pl.col("conviction").round(3).alias("Conviction"),
+                pl.col("zhang").round(3).alias("Zhang"),
+                pl.col("certainty").round(3).alias("Certainty"),
+                pl.col("jaccard").round(3).alias("Jaccard"),
+                pl.col("Total_Sustains"),
+                sustain_pct_expr("Total_Sustains", "Samples"),
+                pl.col("Total_Full_Clears"),
+                full_clear_rate_expr("Total_Full_Clears", "Samples"),
+                cs.contains(m),
+            ])
+            .sort(vk + ["Samples"], descending=[True, True, False, True])
+            .collect()
+        )
+
+    def get_quos_stats(self) -> pl.DataFrame:
+        """Quad rules: character -> other three, and duo -> remaining duo."""
+        vk = self._VER_KEYS
+        m  = self.metric
+
+        char_freq = self.char_stats.select(vk + ["Character", "Total_Samples"]).lazy()
+        duo_freq = (
+            self.d1
+            .select(vk + ["Antecedent", "Consequent", pl.col("Samples").alias("Total_Samples")])
+            .with_columns(pl.concat_list("Antecedent", "Consequent").alias("Character"))
+            .with_columns(pl.col("Character").list.join(","))
+            .join(self.total_samples_df, on=vk, how="left")
+            .select(vk + ["Character",
+                          (pl.col("Total_Samples") / pl.col("version_total_samples")).alias("char_support")])
+            .lazy()
+        )
+        trio_freq = (
+            self.d4
+            .select(vk + ["Antecedent", "Consequent", pl.col("Samples").alias("Total_Samples")])
+            .with_columns(pl.concat_list("Antecedent", "Consequent").alias("Character"))
+            .with_columns(pl.col("Character").list.join(","))
+            .lazy()
+        )
+        supports = (
+            pl.concat([char_freq, trio_freq], how="diagonal")
+            .join(self.total_samples_df.lazy(), on=vk, how="left")
+            .select(vk + ["Character",
+                          (pl.col("Total_Samples") / pl.col("version_total_samples")).alias("char_support")])
+        )
+
+        rules1 = (
+            self.d5.lazy()
+            .join(supports, left_on=vk + ["Antecedent"], right_on=vk + ["Character"], how="left")
+            .rename({"char_support": "support_A"})
+            .join(supports, left_on=vk + ["Consequent"], right_on=vk + ["Character"], how="left")
+            .rename({"char_support": "support_C"})
+            .join(self.total_samples_df.lazy(), on=vk, how="left")
+        )
+        rules2 = (
+            self.d6.lazy()
+            .join(duo_freq, left_on=vk + ["Antecedent"], right_on=vk + ["Character"], how="left")
+            .rename({"char_support": "support_A"})
+            .join(duo_freq, left_on=vk + ["Consequent"], right_on=vk + ["Character"], how="left")
+            .rename({"char_support": "support_C"})
+            .join(self.total_samples_df.lazy(), on=vk, how="left")
+        )
+
+        # Score stats of the full team each rule was drawn from.
+        scores = (
+            self.team_stats
+            .select(vk + ["team_key", "Scores"])
+            .with_columns(self._score_stats_exprs("Scores"))
+            .lazy()
+        )
+        df_copy   = rules1.join(scores, left_on=vk + ["Consequent2"], right_on=vk + ["team_key"], how="left").drop(["Consequent2", "Scores"])
+        df_copy05 = rules2.join(scores, left_on=vk + ["Consequent2"], right_on=vk + ["team_key"], how="left").drop(["Consequent2", "Scores"])
+        df_copy1  = df_copy.with_columns(
+            Consequent = pl.col("Antecedent"),
+            support_C  = pl.col("support_A"),
+            Antecedent = pl.col("Consequent"),
+            support_A  = pl.col("support_C"),
+        )
+        rules = pl.concat([df_copy, df_copy05, df_copy1], how="diagonal")
+
+        return (
+            rules
+            .with_columns((pl.col("Samples") / pl.col("version_total_samples")).alias("support"))
+            .with_columns((pl.col("support") / pl.col("support_A")).alias("confidence"))
+            .with_columns(self._association_metric_exprs())
+            .select(vk + [
+                "Antecedent", "Consequent", "Samples",
+                appearance_rate_expr("Samples", "version_total_samples"),
+                pl.col("confidence").round(3).alias("Confidence"),
+                pl.col("lift").round(3).alias("Lift"),
+                pl.col("leverage").round(4).alias("Leverage"),
+                pl.col("conviction").round(3).alias("Conviction"),
+                pl.col("zhang").round(3).alias("Zhang"),
+                pl.col("certainty").round(3).alias("Certainty"),
+                pl.col("jaccard").round(3).alias("Jaccard"),
+                pl.col("Total_Sustains"),
+                sustain_pct_expr("Total_Sustains", "Samples"),
+                pl.col("Total_Full_Clears"),
+                full_clear_rate_expr("Total_Full_Clears", "Samples"),
+                cs.contains(m),
+            ])
+            .sort(vk + ["Samples"], descending=[True, True, False, True])
+            .collect()
+        )
+
     def display_top_gear(self, char_name: str | None = None) -> pl.DataFrame:
         """
         Flat DataFrame: one row per (version, floor, node, Character, Eidolon, Category, Gear_Name).

@@ -13,6 +13,7 @@ class HonkaiDuosSummaryAnalyzer:
             {
                 "mode":      "MOC",
                 "table":     "moc_stats_duos",
+                "score_wc":  "Average_Cycles_Without_Consequent",
                 "floors":    [10, 12],   # floor 10 (legacy) and 12 treated as same stage
                 "perf":      "MIN",
                 "node_col":  "node",
@@ -21,6 +22,7 @@ class HonkaiDuosSummaryAnalyzer:
             {
                 "mode":      "APOC",
                 "table":     "apoc_stats_duos",
+                "score_wc":  "Average_Scores_Without_Consequent",
                 "floors":    [4],
                 "perf":      "MAX",
                 "node_col":  "node",
@@ -29,6 +31,7 @@ class HonkaiDuosSummaryAnalyzer:
             {
                 "mode":      "PURE_FICTION",
                 "table":     "pure_fiction_stats_duos",
+                "score_wc":  "Average_Points_Without_Consequent",
                 "floors":    [4],
                 "perf":      "MAX",
                 "node_col":  "node",
@@ -37,6 +40,7 @@ class HonkaiDuosSummaryAnalyzer:
             {
                 "mode":      "ANOMALY_F0",
                 "table":     "anomaly_stats_duos",
+                "score_wc":  "Average_Cycles_Without_Consequent",
                 "floors":    [0],
                 "perf":      "MIN",
                 "node_col":  None,
@@ -45,6 +49,7 @@ class HonkaiDuosSummaryAnalyzer:
             {
                 "mode":      "ANOMALY_F4",
                 "table":     "anomaly_stats_duos",
+                "score_wc":  "Average_Cycles_Without_Consequent",
                 "floors":    [4],
                 "perf":      "MIN",
                 "node_col":  None,
@@ -53,6 +58,7 @@ class HonkaiDuosSummaryAnalyzer:
             {
                 "mode":      "ANOMALY_F5",
                 "table":     "anomaly_stats_duos",
+                "score_wc":  "Average_Cycles_Without_Consequent",
                 "floors":    [5],
                 "perf":      "MIN",
                 "node_col":  None,
@@ -66,7 +72,72 @@ class HonkaiDuosSummaryAnalyzer:
             return f"AND floor = {floors[0]}"
         return f"AND floor IN ({', '.join(str(f) for f in floors)})"
 
-    def _generate_query(self, task, limit_recent=False):
+    WC_METRICS = (
+        "Simple_Avg_Score_Without_Consequent",
+        "Weighted_Avg_Score_Without_Consequent",
+        "Total_Samples_Without_Consequent",
+        "Sustain_Percentage_Without_Consequent",
+        "Full_Star_Rate_pct_Without_Consequent",
+    )
+
+    @classmethod
+    def _wc_block(cls, task, has_wc: bool) -> str:
+        """SELECT fragment carrying the without-consequent baselines.
+
+        Falls back to NULLs when the table predates those columns (or the
+        mode has no score column at all) so the union schema stays stable.
+        """
+        score   = task["score_wc"]
+        samples = "Samples_Without_Consequent"
+        if has_wc and score:
+            exprs = [
+                f"ROUND(AVG({score}), 2)",
+                f"ROUND(SUM({score} * {samples}) / NULLIF(SUM({samples}), 0), 2)",
+                f"SUM({samples})",
+                f"ROUND(100.0 * SUM(Sustains_Without_Consequent) / NULLIF(SUM({samples}), 0), 2)",
+                f"ROUND(100.0 * SUM(Total_Full_Clears_Without_Consequent) / NULLIF(SUM({samples}), 0), 2)",
+            ]
+        else:
+            exprs = [
+                f"CAST(NULL AS {dtype})"
+                for dtype in (
+                    "DOUBLE",      # Simple_Avg_Score_Without_Consequent
+                    "DOUBLE",      # Weighted_Avg_Score_Without_Consequent
+                    "HUGEINT",     # Total_Samples_Without_Consequent (SUM of BIGINT)
+                    "DOUBLE",      # Sustain_Percentage_Without_Consequent
+                    "DOUBLE",      # Full_Star_Rate_pct_Without_Consequent
+                )
+            ]
+        return ",\n                ".join(
+            f"{expr:<72} AS {name}"
+            for expr, name in zip(exprs, cls.WC_METRICS)
+        )
+
+    @staticmethod
+    def _table_columns(con, table: str) -> set:
+        try:
+            rows = con.execute(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_schema = 'main' AND table_name = ?", [table]
+            ).fetchall()
+            return {r[0] for r in rows}
+        except Exception:
+            return set()
+
+    def _has_wc_columns(self, con, table: str, score_col: str) -> bool:
+        cols = self._table_columns(con, table)
+        if not cols:            # missing table: let the real query raise
+            return True
+        needed = {
+            score_col,
+            "Samples_Without_Consequent",
+            "Sustains_Without_Consequent",
+            "Total_Full_Clears_Without_Consequent",
+        }
+        return needed <= cols
+
+    def _generate_query(self, task, limit_recent=False, has_wc=True):
+        wc_block = self._wc_block(task, has_wc)
         node_filter = (
             f"AND {task['node_col']} = {task['node_val']}"
             if task["node_col"] is not None
@@ -119,6 +190,9 @@ class HonkaiDuosSummaryAnalyzer:
                 ROUND(AVG(Median_Score), 2)                                             AS Simple_Avg_Median_Score,
                 ROUND(AVG(Std_Dev), 4)                                                  AS Avg_Std_Dev,
 
+                -- Without-consequent baselines (same player, but the duo broken up)
+                {wc_block},
+
                 -- Metadata
                 SUM(Samples)                                                            AS Total_Samples,
                 ROUND(
@@ -143,13 +217,22 @@ class HonkaiDuosSummaryAnalyzer:
         all_history = []
         all_recent  = []
 
+        wc_cache = {}
+
         for task in self.tasks:
             try:
-                df_h = con.execute(self._generate_query(task, limit_recent=False)).pl()
+                table = task["table"]
+                if table not in wc_cache:
+                    wc_cache[table] = self._has_wc_columns(con, table, task["score_wc"])
+                    if not wc_cache[table]:
+                        print(f"  ~ {table} has no without-consequent columns yet; filling NULLs")
+                has_wc = wc_cache[table]
+
+                df_h = con.execute(self._generate_query(task, limit_recent=False, has_wc=has_wc)).pl()
                 if not df_h.is_empty():
                     all_history.append(df_h)
 
-                df_r = con.execute(self._generate_query(task, limit_recent=True)).pl()
+                df_r = con.execute(self._generate_query(task, limit_recent=True, has_wc=has_wc)).pl()
                 if not df_r.is_empty():
                     all_recent.append(df_r)
 

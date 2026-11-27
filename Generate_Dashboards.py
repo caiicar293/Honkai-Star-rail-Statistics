@@ -16,6 +16,14 @@ Outputs to:
     ├── apoc/
     ├── pure_fiction/
     └── anomaly_arbitration/
+
+Each mode folder holds ONE page per dashboard type, named without a version
+(e.g. docs/moc/moc_characters.html). The page is a static shell that loads
+{prefix}_{version}_{page}_data.json.br at runtime and switches between them
+in-page, so regenerating for a new version overwrites the same HTML file
+instead of leaving a version-named duplicate behind. Only the compressed
+data files keep the version in their names, since the version switcher needs
+one per version.
 """
 
 import argparse
@@ -468,6 +476,13 @@ class DashboardGenerator:
         with open(out_dir / filename, 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False)
 
+    def page_path(self, mode_dir: Path, cfg: dict, page_suffix: str) -> Path:
+        """Canonical HTML path for a dashboard page — deliberately WITHOUT the
+        version, so a new version overwrites the existing page instead of
+        adding a {prefix}_{version}_{page}.html duplicate (same as
+        docs/network/index.html and docs/trends/index.html)."""
+        return mode_dir / f"{cfg['file_prefix']}_{page_suffix}.html"
+
     def _discover_versions(self, mode_dir: Path, prefix: str, page: str) -> list[dict]:
         """Scans mode_dir for every already-generated {prefix}_{ver}_{page}_data.json.br
         file and returns [{"label": "4.3.2", "safe": "4_3_2"}, ...] sorted newest-first.
@@ -768,7 +783,7 @@ class DashboardGenerator:
 
         # 1. Characters
         if self._has_data(self.CHAR_TABLE, version, "mode", cfg["char_db_mode"]):
-            out_file = mode_dir / f"{cfg['file_prefix']}_{safe_version}_characters.html"
+            out_file = self.page_path(mode_dir, cfg, "characters")
             filename = f"{cfg['file_prefix']}_{safe_version}_characters_data.json.br"
             self.render_file("character_stats_template.html.j2", out_file, {
                 **base_context,
@@ -781,7 +796,7 @@ class DashboardGenerator:
 
         # 2. Archetypes
         if self._has_data(cfg["arch_table"], version):
-            out_file = mode_dir / f"{cfg['file_prefix']}_{safe_version}_archetypes.html"
+            out_file = self.page_path(mode_dir, cfg, "archetypes")
             filename = f"{cfg['file_prefix']}_{safe_version}_archetypes_data.json.br"
             self.render_file("archetypes_template.html.j2", out_file, {
                 **base_context,
@@ -793,7 +808,7 @@ class DashboardGenerator:
 
         # 3. Teams
         if self._has_data(cfg["team_table"], version):
-            out_file = mode_dir / f"{cfg['file_prefix']}_{safe_version}_teams.html"
+            out_file = self.page_path(mode_dir, cfg, "teams")
             filename = f"{cfg['file_prefix']}_{safe_version}_teams_data.json.br"
             self.render_file("teams_template.html.j2", out_file, {
                 **base_context,
@@ -806,7 +821,7 @@ class DashboardGenerator:
         # 4. Duos
         duo_table = cfg.get("duo_table")
         if duo_table and self._has_data(duo_table, version):
-            out_file = mode_dir / f"{cfg['file_prefix']}_{safe_version}_duos.html"
+            out_file = self.page_path(mode_dir, cfg, "duos")
             filename = f"{cfg['file_prefix']}_{safe_version}_duos_data.json.br"
             self.render_file("duos_template.html.j2", out_file, {
                 **base_context,
@@ -818,7 +833,7 @@ class DashboardGenerator:
 
         cost_table = cfg.get("cost_team_table")
         if cost_table and self._has_data(cost_table, version):
-            out_file = mode_dir / f"{cfg['file_prefix']}_{safe_version}_by_cost_teams.html"
+            out_file = self.page_path(mode_dir, cfg, "by_cost_teams")
             filename = f"{cfg['file_prefix']}_{safe_version}_by_cost_teams_data.json.br"
             self.render_file("by_cost_teams_template.html.j2", out_file, {
                 **base_context,
@@ -830,7 +845,7 @@ class DashboardGenerator:
 
         cost_arch_table = cfg.get("cost_archetype_table")
         if cost_arch_table and self._has_data(cost_arch_table, version):
-            out_file = mode_dir / f"{cfg['file_prefix']}_{safe_version}_by_cost_archetypes.html"
+            out_file = self.page_path(mode_dir, cfg, "by_cost_archetypes")
             filename = f"{cfg['file_prefix']}_{safe_version}_by_cost_archetypes_data.json.br"
             self.render_file("by_cost_archetypes_template.html.j2", out_file, {
                 **base_context,
@@ -849,7 +864,7 @@ class DashboardGenerator:
             and self._has_data(cost_char_table, version)
             and self._has_data(cost_char_eid_table, version)
         ):
-            out_file = mode_dir / f"{cfg['file_prefix']}_{safe_version}_by_cost_characters.html"
+            out_file = self.page_path(mode_dir, cfg, "by_cost_characters")
             cost_filename = f"{cfg['file_prefix']}_{safe_version}_by_cost_characters_data.json.br"
             eid_filename = f"{cfg['file_prefix']}_{safe_version}_by_cost_characters_by_eidolon_data.json.br"
             no_eid_table = cfg.get("cost_char_no_eidolon_table")
@@ -869,12 +884,10 @@ class DashboardGenerator:
 
     def generate_index(self, version: str):
         print(f"\n[INFO] Generating Hub Index for {version}...")
-        safe_version = version.replace(".", "_")
         out_file = self.output_base / "index.html"
         self.render_file("index_template.html.j2", out_file, {
             "version": version,
-            "path_prefix": "./",
-            "version_safe": safe_version
+            "path_prefix": "./"
         })
 
     CHARACTERS_JSON = "characters.json"

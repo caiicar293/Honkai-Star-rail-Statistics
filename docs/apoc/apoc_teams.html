@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Anomaly 4.6.4 — Character Stats</title>
+<title>APOC 4.6.4 — Teams</title>
 <link rel="icon" type="image/jpeg" href="../favicon.jpg"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet"/>
@@ -20,14 +20,6 @@
     --dim0: #6366f1; --dim1: #38bdf8; --dim2: #f472b6;
     --dim3: #fb923c; --dim4: #a78bfa;
     --e0: #94a3b8; --e1: #4ade80; --e2: #38bdf8; --e6: #fbbf24;
-    /* Element colours */
-    --el-fire: #f87171; --el-ice: #93c5fd; --el-lightning: #c084fc;
-    --el-wind: #6ee7b7; --el-quantum: #818cf8; --el-imaginary: #fde68a;
-    --el-physical: #cbd5e1;
-    /* Path colours */
-    --path-hunt: #fb923c; --path-destruction: #f87171; --path-erudition: #38bdf8;
-    --path-harmony: #a78bfa; --path-nihility: #64748b; --path-abundance: #4ade80;
-    --path-preservation: #fbbf24; --path-remembrance: #7dd3fc; --path-elation: #f472b6;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: var(--bg); color: var(--text); font-family: 'Exo 2', sans-serif; min-height: 100vh; overflow-x: hidden; }
@@ -36,7 +28,7 @@
     background-image: linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
     background-size: 40px 40px; pointer-events: none; z-index: 0;
   }
-  .container { position: relative; z-index: 1; max-width: 1800px; margin: 0 auto; padding: 24px; }
+  .container { position: relative; z-index: 1; max-width: 1700px; margin: 0 auto; padding: 24px; }
 
   /* HEADER */
   .header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border); gap: 20px; flex-wrap: wrap; }
@@ -52,29 +44,123 @@
   .meta-chip .lbl { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 3px; }
 
   /* CONTROLS */
-  .controls { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; align-items: flex-end; }
+  .controls { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; align-items: flex-end; }
   .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
   .ctrl-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; font-family: 'Share Tech Mono', monospace; }
   .btn-group { display: flex; gap: 4px; flex-wrap: wrap; }
   .btn-toggle { background: var(--panel); border: 1px solid var(--border); color: var(--text2); font-family: 'Rajdhani', sans-serif; font-size: 13px; font-weight: 600; padding: 5px 11px; border-radius: 5px; cursor: pointer; transition: all 0.15s; letter-spacing: 0.04em; white-space: nowrap; }
   .btn-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
   .btn-toggle.dim-0.active { background: rgba(99,102,241,0.12);  border-color: var(--dim0); color: var(--dim0); }
   .btn-toggle.dim-1.active { background: rgba(56,189,248,0.12);  border-color: var(--dim1); color: var(--dim1); }
   .btn-toggle.dim-2.active { background: rgba(244,114,182,0.12); border-color: var(--dim2); color: var(--dim2); }
   .btn-toggle.dim-3.active { background: rgba(251,146,60,0.12);  border-color: var(--dim3); color: var(--dim3); }
   .btn-toggle.dim-4.active { background: rgba(167,139,250,0.12); border-color: var(--dim4); color: var(--dim4); }
   .btn-toggle.dim-5.active { background: rgba(248,113,113,0.12); border-color: var(--red); color: var(--red); }
+
   .btn-toggle.range.at0.active { border-color: var(--e0); color: var(--e0); background: rgba(148,163,184,0.08); }
   .btn-toggle.range.at1.active { border-color: var(--e1); color: var(--e1); background: rgba(74,222,128,0.07); }
   .btn-toggle.range.at2.active { border-color: var(--e2); color: var(--e2); background: rgba(56,189,248,0.08); }
   .btn-toggle.range.at6.active { border-color: var(--e6); color: var(--e6); background: rgba(251,191,36,0.09); }
 
-  /* Search */
+  .btn-toggle.sustain-on.active  { background: rgba(74,222,128,0.10); border-color: var(--green); color: var(--green); }
+  .btn-toggle.sustain-off.active { background: rgba(248,113,113,0.10); border-color: var(--red);   color: var(--red); }
+
   .search-wrap { position: relative; min-width: 220px; max-width: 360px; }
   .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events: none; width:14px; height:14px; }
   #searchInput { width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 5px; color: var(--text); font-family: 'Exo 2', sans-serif; font-size: 13px; padding: 7px 12px 7px 32px; outline: none; transition: border-color 0.15s; }
   #searchInput:focus { border-color: var(--accent); }
   #searchInput::placeholder { color: var(--text3); }
+
+  /* Unified character picker — replaces fixed slots with unlimited include/exclude chips */
+  .picker-panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px 14px; margin-bottom: 16px;
+  }
+  .picker-panel-title {
+    font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em;
+    font-family: 'Share Tech Mono', monospace; margin-bottom: 2px;
+  }
+  .picker-panel-hint {
+    font-size: 10px; color: var(--text3); font-family: 'Share Tech Mono', monospace; margin-bottom: 10px;
+  }
+  .picker-panel-hint kbd {
+    background: var(--bg2); border: 1px solid var(--border2); border-radius: 3px;
+    padding: 1px 5px; font-size: 10px; color: var(--accent2);
+  }
+
+  .picker-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .picker-chip {
+    display: inline-flex; align-items: center; gap: 6px; border-radius: 16px; padding: 3px 6px 3px 4px;
+    font-family: 'Rajdhani', sans-serif; font-size: 12.5px; font-weight: 700; border: 1px solid; cursor: default;
+    user-select: none; transition: transform 0.1s;
+  }
+  .picker-chip:hover { transform: translateY(-1px); }
+  .picker-chip.include { color: var(--green); border-color: rgba(74,222,128,0.4); background: rgba(74,222,128,0.08); }
+  .picker-chip.exclude { color: var(--red);   border-color: rgba(248,113,113,0.4); background: rgba(248,113,113,0.08); }
+  .picker-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.15); }
+  .picker-chip .chip-icon-ph { width: 20px; height: 20px; border-radius: 50%; background: var(--panel2); display:flex; align-items:center; justify-content:center; font-size: 8px; color: var(--text3); }
+  .picker-chip .chip-mode { font-size: 10px; opacity: 0.8; }
+  .picker-chip .chip-remove {
+    background: none; border: none; color: inherit; cursor: pointer; font-size: 13px; line-height: 1;
+    padding: 1px 3px; border-radius: 50%; opacity: 0.7; transition: opacity 0.15s, background 0.15s;
+  }
+  .picker-chip .chip-remove:hover { opacity: 1; background: rgba(255,255,255,0.12); }
+  .picker-chips-empty { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); padding: 4px 0; }
+
+  .picker-search-wrap { position: relative; }
+  .picker-search-row { display: flex; gap: 8px; align-items: center; }
+  .picker-search-input-wrap { position: relative; flex: 1; min-width: 200px; max-width: 420px; }
+  .picker-search-input-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events: none; width:14px; height:14px; }
+  #charPickerInput {
+    width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 5px;
+    color: var(--text); font-family: 'Exo 2', sans-serif; font-size: 13px;
+    padding: 7px 12px 7px 32px; outline: none; transition: border-color 0.15s;
+  }
+  #charPickerInput:focus { border-color: var(--accent); }
+  #charPickerInput::placeholder { color: var(--text3); }
+  .picker-clear-all {
+    background: var(--bg2); border: 1px solid var(--border); color: var(--text3);
+    font-family: 'Rajdhani', sans-serif; font-size: 12px; font-weight: 600;
+    border-radius: 5px; padding: 7px 12px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .picker-clear-all:hover { border-color: var(--red); color: var(--red); }
+
+  .picker-grid-dropdown {
+    display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 20;
+    background: var(--panel2); border: 1px solid var(--border2); border-radius: 8px;
+    padding: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    width: min(560px, 90vw); max-height: 340px; overflow-y: auto;
+  }
+  .picker-grid-dropdown.open { display: block; }
+  .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
+  .picker-cell {
+    display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    padding: 4px 2px; border-radius: 6px; transition: background 0.12s; position: relative;
+  }
+  .picker-cell:hover { background: rgba(56,189,248,0.08); }
+  .picker-cell img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--border2); }
+  .picker-cell .cell-icon-ph { width: 38px; height: 38px; border-radius: 50%; background: var(--panel); display:flex; align-items:center; justify-content:center; font-size: 10px; color: var(--text3); border: 1.5px solid var(--border2); }
+  .picker-cell .cell-name { font-size: 9px; color: var(--text2); text-align: center; line-height: 1.15; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picker-cell.is-include img, .picker-cell.is-include .cell-icon-ph { border-color: var(--green); box-shadow: 0 0 0 2px rgba(74,222,128,0.35); }
+  .picker-cell.is-exclude img, .picker-cell.is-exclude .cell-icon-ph { border-color: var(--red); box-shadow: 0 0 0 2px rgba(248,113,113,0.35); }
+  .picker-grid-empty { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); padding: 16px; text-align: center; }
+
+  /* Node/floor-scope row — shown beneath the chips for whichever chip is open.
+     Lets an include/exclude filter apply to only some nodes instead of all of
+     them (e.g. exclude Castorice on Node 1 only, default = all nodes). */
+  .picker-node-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; padding-top: 8px; border-top: 1px dashed var(--border2); }
+  .picker-node-row-label { width: 100%; font-size: 10px; color: var(--text3); font-family: 'Share Tech Mono', monospace; margin-bottom: 2px; }
+  .picker-node-btn {
+    background: var(--bg2); border: 1px solid var(--border); color: var(--text2);
+    font-family: 'Share Tech Mono', monospace; font-size: 10.5px; font-weight: 700;
+    border-radius: 4px; padding: 3px 8px; cursor: pointer; transition: all 0.15s;
+  }
+  .picker-node-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .picker-node-btn.any { border-color: var(--accent2); color: var(--accent2); }
+  .picker-node-btn.node-active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .picker-node-btn.node-active.mode-exclude { background: var(--red); border-color: var(--red); color: var(--bg); }
+  .picker-chip .chip-node { font-size: 10px; opacity: 0.75; font-family: 'Share Tech Mono', monospace; color: var(--accent2); }
 
   .results-info { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); padding: 4px 0 8px; letter-spacing: 0.06em; }
   .results-info span { color: var(--accent); }
@@ -99,7 +185,6 @@
   .rank-cell { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); text-align: center; min-width: 36px; }
   .rank-cell.top3 { color: var(--gold); font-weight: bold; }
 
-  /* Dim badge */
   .dim-badge { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; font-family: 'Rajdhani', sans-serif; font-size: 12px; font-weight: 700; }
   .dim-badge.d0 { background: rgba(99,102,241,0.2);  color: var(--dim0); border: 1px solid rgba(99,102,241,0.4); }
   .dim-badge.d1 { background: rgba(56,189,248,0.15);  color: var(--dim1); border: 1px solid rgba(56,189,248,0.35); }
@@ -108,7 +193,6 @@
   .dim-badge.d4 { background: rgba(167,139,250,0.15); color: var(--dim4); border: 1px solid rgba(167,139,250,0.35); }
   .dim-badge.d5 { background: rgba(248,113,113,0.15); color: var(--red);  border: 1px solid rgba(248,113,113,0.35); }
 
-  /* Eid range badge */
   .eid-range-badge { display: inline-flex; align-items: center; border-radius: 4px; padding: 2px 6px; font-family: 'Share Tech Mono', monospace; font-size: 10px; border: 1px solid; }
   .eid-range-badge.exact { font-weight: 700; font-size: 11px; }
   .eid-range-badge.at0 { color: var(--e0); border-color: rgba(148,163,184,0.3); background: rgba(148,163,184,0.06); }
@@ -116,73 +200,45 @@
   .eid-range-badge.at2 { color: var(--e2); border-color: rgba(56,189,248,0.3);  background: rgba(56,189,248,0.07); }
   .eid-range-badge.at6 { color: var(--e6); border-color: rgba(251,191,36,0.35); background: rgba(251,191,36,0.08); }
 
-  /* Character cell */
-  .char-cell { display: flex; align-items: center; gap: 8px; min-width: 200px; }
-  .char-icon { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--border2); object-fit: cover; background: var(--bg2); flex-shrink: 0; }
-  .char-icon-placeholder { width: 32px; height: 32px; border-radius: 50%; background: var(--panel2); border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--text3); flex-shrink: 0; }
-  .char-info { display: flex; flex-direction: column; gap: 2px; }
-  .char-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
-  .char-tags { display: flex; gap: 4px; align-items: center; }
-
-  /* Element / Path / Role / Rarity pills */
-  .tag { display: inline-flex; align-items: center; border-radius: 3px; padding: 1px 5px; font-family: 'Share Tech Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: 0.04em; border: 1px solid; }
-  .tag-rarity5 { color: #fbbf24; border-color: rgba(251,191,36,0.35); background: rgba(251,191,36,0.08); }
-  .tag-rarity4 { color: #a78bfa; border-color: rgba(167,139,250,0.35); background: rgba(167,139,250,0.08); }
-  .tag-el-fire        { color: var(--el-fire);        border-color: rgba(248,113,113,0.3);  background: rgba(248,113,113,0.07); }
-  .tag-el-ice         { color: var(--el-ice);         border-color: rgba(147,197,253,0.3);  background: rgba(147,197,253,0.07); }
-  .tag-el-lightning   { color: var(--el-lightning);   border-color: rgba(192,132,252,0.3);  background: rgba(192,132,252,0.07); }
-  .tag-el-wind        { color: var(--el-wind);        border-color: rgba(110,231,183,0.3);  background: rgba(110,231,183,0.07); }
-  .tag-el-quantum     { color: var(--el-quantum);     border-color: rgba(129,140,248,0.3);  background: rgba(129,140,248,0.07); }
-  .tag-el-imaginary   { color: var(--el-imaginary);   border-color: rgba(253,230,138,0.3);  background: rgba(253,230,138,0.07); }
-  .tag-el-physical    { color: var(--el-physical);    border-color: rgba(203,213,225,0.25); background: rgba(203,213,225,0.06); }
-  .tag-path { color: var(--text2); border-color: var(--border2); background: rgba(255,255,255,0.03); }
-  .tag-role-dps       { color: #f87171; border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.07); }
-  .tag-role-amplifier { color: #a78bfa; border-color: rgba(167,139,250,0.3); background: rgba(167,139,250,0.07); }
-  .tag-role-sustain   { color: #4ade80; border-color: rgba(74,222,128,0.3);  background: rgba(74,222,128,0.07); }
-  .tag-role-debuffer  { color: #fb923c; border-color: rgba(251,146,60,0.3);  background: rgba(251,146,60,0.07); }
-  .tag-role-other     { color: var(--text3); border-color: var(--border); background: transparent; }
-
-
-    /* Particle canvas */
+  /* Particle canvas */
   #particleCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.8; }
 
-  /* Appearance rate bar */
-  .rate-bar-wrap { display: flex; align-items: center; gap: 7px; min-width: 120px; }
-  .rate-bar-bg { flex: 1; height: 5px; background: var(--bg); border-radius: 3px; overflow: hidden; min-width: 55px; }
-  .rate-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--teal)); }
-  .rate-val { font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--accent2); min-width: 48px; text-align: right; }
+  .sustain-pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 4px; padding: 2px 8px; font-family: 'Share Tech Mono', monospace; font-size: 11px; font-weight: 600; border: 1px solid; }
+  .sustain-pill.yes { color: var(--green); border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.08); }
+  .sustain-pill.no  { color: var(--red);   border-color: rgba(248,113,113,0.3);  background: rgba(248,113,113,0.07); }
+  .sustain-pill.yes::before { content: '✦'; font-size: 8px; }
+  .sustain-pill.no::before  { content: '✕'; font-size: 9px; }
 
-  /* Sustain — plain informational, no quality colouring */
-  .sustain-pct { font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--text2); }
+  /* Archetype core pill */
+  .arch-pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 4px; padding: 2px 7px; font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 600; border: 1px solid rgba(167,139,250,0.3); background: rgba(167,139,250,0.07); color: var(--purple); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  /* Full-star rate — red (low) → gold (mid) → green (high) */
-  .fullstar-pct { font-family: 'Share Tech Mono', monospace; font-size: 12px; }
+  /* Full-star rate */
+  .fullstar-pct  { font-family: 'Share Tech Mono', monospace; font-size: 12px; }
   .fullstar-high { color: var(--green); }
   .fullstar-mid  { color: var(--gold); }
   .fullstar-low  { color: var(--red); }
 
-  /* Score cells */
+  .team-cell { display: flex; align-items: center; gap: 6px; min-width: 280px; max-width: 500px; }
+  .team-icons { display: flex; align-items: center; flex-shrink: 0; }
+  .char-icon { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--border2); object-fit: cover; margin-left: -7px; background: var(--bg2); transition: transform 0.15s; }
+  .char-icon:first-child { margin-left: 0; }
+  .team-cell:hover .char-icon { transform: scale(1.08); }
+  .char-icon-placeholder { width: 30px; height: 30px; border-radius: 50%; background: var(--panel2); border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 9px; color: var(--text3); margin-left: -7px; flex-shrink: 0; }
+  .char-icon-placeholder:first-child { margin-left: 0; }
+  .team-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .rate-bar-wrap { display: flex; align-items: center; gap: 7px; min-width: 120px; }
+  .rate-bar-bg { flex: 1; height: 5px; background: var(--bg); border-radius: 3px; overflow: hidden; min-width: 55px; }
+  .rate-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--teal)); }
+  .rate-val { font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--accent2); min-width: 44px; text-align: right; }
+
   .score-num { font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--text2); }
   .score-num.median { color: var(--accent); font-weight: 600; font-size: 13px; }
   .score-num.avg    { color: var(--gold); font-size: 13px; }
   .score-num.maxv   { color: var(--purple); }
   .score-num.std    { color: var(--text3); font-size: 11px; }
+  .score-num.samp   { color: var(--text2); }
 
-  /* Eidolon distribution mini-bar — 7 segments E0-E6 */
-  .eid-dist { display: flex; gap: 2px; align-items: flex-end; height: 22px; min-width: 90px; }
-  .eid-seg-wrap { display: flex; flex-direction: column; align-items: center; gap: 1px; flex: 1; }
-  .eid-seg { width: 100%; border-radius: 2px 2px 0 0; min-height: 2px; transition: height 0.2s; }
-  .eid-seg.e0 { background: var(--e0); }
-  .eid-seg.e1 { background: var(--e1); }
-  .eid-seg.e2 { background: var(--e2); }
-  .eid-seg.e3 { background: #f472b6; }
-  .eid-seg.e4 { background: var(--gold); }
-  .eid-seg.e5 { background: var(--purple); }
-  .eid-seg.e6 { background: var(--e6); }
-  .eid-seg-lbl { font-family: 'Share Tech Mono', monospace; font-size: 8px; color: var(--text3); }
-  .eid-dist-na { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); }
-
-  /* Group separator */
   .group-sep td { background: var(--bg2); padding: 5px 12px; font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; border-bottom: 1px solid var(--border2); }
   .group-label-0 { color: var(--dim0); }
   .group-label-1 { color: var(--dim1); }
@@ -500,119 +556,6 @@
   .dist-tooltip .pct { color: var(--gold); }
 
   .dist-empty { text-align: center; padding: 60px 20px; color: var(--text3); font-family: 'Share Tech Mono', monospace; font-size: 12px; }
-    /* ── Light-cone drill-down (expandable per-character panel) ─────────────
-     Included by character_stats_template.html.j2 inside its main <style>.
-     Pairs with _lightcones_script.html.j2. The panel is a CSS-grid (not a
-     nested <table>) so it never picks up the host page's global th/td/tr
-     rules. Its height is FIXED (LC.PANEL_H in the script) with its own inner
-     scroll — the host page's virtual scroller relies on that to keep its row
-     offset maths exact. Keep the two 380 values in sync. */
-
-  th.lc-th { width: 38px; min-width: 38px; padding: 11px 4px 11px 10px; cursor: default; }
-  th.lc-th:hover { color: var(--text3); }
-  td.lc-toggle-cell { width: 38px; min-width: 38px; padding: 9px 4px 9px 10px; text-align: center; }
-
-  .lc-toggle {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 24px; height: 24px; padding: 0; border-radius: 5px; cursor: pointer;
-    background: var(--panel2); border: 1px solid var(--border2); color: var(--text2);
-    transition: border-color 0.15s, color 0.15s, background 0.15s;
-  }
-  .lc-toggle svg { width: 12px; height: 12px; display: block; transition: transform 0.18s ease; }
-  .lc-toggle:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-  .lc-toggle[aria-expanded="true"] { background: rgba(56,189,248,0.12); border-color: var(--accent); color: var(--accent); }
-  .lc-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
-  .lc-toggle:disabled { opacity: 0.25; cursor: not-allowed; }
-
-  tbody tr.lc-open, tbody tr.lc-open:hover { background: rgba(56,189,248,0.06); }
-
-  /* Expanded row: zero padding/border so its height is exactly the panel's */
-  tbody tr.lc-row, tbody tr.lc-row:hover { background: var(--bg2); border-bottom: none; }
-  tbody tr.lc-row > td { padding: 0; border: none; white-space: normal; }
-
-  .lc-panel {
-    position: sticky; left: 0; box-sizing: border-box; height: 380px;
-    display: flex; flex-direction: column; overflow: hidden;
-    background: var(--bg2);
-    border-top: 1px solid var(--border2); border-bottom: 1px solid var(--border2);
-    box-shadow: inset 3px 0 0 var(--accent);
-  }
-  .lc-panel-head {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; flex-shrink: 0;
-    padding: 10px 16px 8px 20px;
-    font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 0.06em; color: var(--text3);
-  }
-  .lc-panel-head .lc-title { color: var(--accent); text-transform: uppercase; }
-  .lc-panel-head b { color: var(--accent2); font-weight: 600; }
-  .lc-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 10px 20px; }
-
-  .lc-grid {
-    display: grid; align-items: center; min-width: 1340px;
-    grid-template-columns: minmax(230px, 2.4fr) repeat(14, minmax(76px, 1fr)) 72px;
-  }
-  .lc-grid.lc-head { position: sticky; top: 0; z-index: 2; background: var(--panel2); border-bottom: 1px solid var(--border2); }
-  .lc-item { border-bottom: 1px solid rgba(30,45,71,0.6); transition: background 0.1s; }
-  .lc-item:hover { background: rgba(56,189,248,0.05); }
-
-  .lc-cell {
-    padding: 6px 8px; text-align: right; white-space: nowrap;
-    font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--text2);
-  }
-  .lc-cell.name {
-    text-align: left; overflow: hidden; text-overflow: ellipsis;
-    font-family: 'Exo 2', sans-serif; font-size: 13px; font-weight: 600; color: var(--text);
-  }
-  .lc-head .lc-cell {
-    padding: 8px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
-    color: var(--text3); cursor: pointer; user-select: none; transition: color 0.15s;
-  }
-  .lc-head .lc-cell.name { font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 400; color: var(--text3); }
-  .lc-head .lc-cell:hover { color: var(--accent); }
-  .lc-head .lc-cell.lc-sorted { color: var(--accent); }
-  .lc-head .lc-cell.lc-sorted::after { content: ' ↓'; }
-  .lc-head .lc-cell.lc-sorted.lc-asc::after { content: ' ↑'; }
-  .lc-head .lc-cell.lc-nosort { cursor: default; }
-  .lc-head .lc-cell.lc-nosort:hover { color: var(--text3); }
-
-  .lc-cell.med { color: var(--accent); font-weight: 600; }
-  .lc-cell.avg { color: var(--gold); }
-  .lc-cell.max { color: var(--purple); }
-  .lc-cell.sd  { color: var(--text3); font-size: 11px; }
-
-  /* The "Info_not_found" bucket — samples whose light cone is unknown */
-  .lc-item.lc-unknown .lc-cell { color: var(--text3); }
-  .lc-item.lc-unknown .lc-cell.name { font-style: italic; font-weight: 400; }
-
-  .lc-bar-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
-  .lc-bar-bg { width: 44px; height: 4px; background: var(--bg); border-radius: 2px; overflow: hidden; flex-shrink: 0; }
-  .lc-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--teal)); }
-
-  .lc-dist-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.3);
-    color: var(--accent); font-family: 'Share Tech Mono', monospace; font-size: 10.5px;
-    border-radius: 5px; padding: 3px 8px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
-  }
-  .lc-dist-btn:hover { background: rgba(56,189,248,0.16); border-color: var(--accent); color: var(--accent2); }
-  .lc-dist-btn svg { width: 11px; height: 11px; display: block; }
-  .lc-dist-btn.disabled { opacity: 0.3; cursor: not-allowed; filter: grayscale(1); }
-  .lc-dist-btn.disabled:hover { background: rgba(56,189,248,0.08); border-color: rgba(56,189,248,0.3); color: var(--accent); }
-  
-  /* ── Previous-version difference (▲/▼ vs the earlier version) ───────────
-     Shared by the character templates. Needs --green / --red / --gold /
-     --text2 / --text3 to exist on :root (both character pages define them). */
-  .pd-delta { display: inline-block; margin-left: 6px; font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; vertical-align: middle; cursor: help; }
-  .pd-good    { color: var(--green); }
-  .pd-bad     { color: var(--red); }
-  .pd-neutral { color: var(--text2); }
-  .pd-flat    { color: var(--text3); font-weight: 400; }
-  .pd-new { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; border: 1px solid rgba(251,191,36,0.4); background: rgba(251,191,36,0.1); color: var(--gold); font-family: 'Share Tech Mono', monospace; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; vertical-align: middle; cursor: help; }
-  .btn-toggle.pd-btn.active { background: rgba(74,222,128,0.10); border-color: var(--green); color: var(--green); }
-  .btn-toggle.pd-btn:disabled { opacity: 0.45; cursor: not-allowed; border-color: var(--border); color: var(--text3); }
-  .pd-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 10px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg2); font-family: 'Share Tech Mono', monospace; font-size: 10.5px; color: var(--text3); letter-spacing: 0.04em; }
-  .pd-legend[hidden] { display: none; }
-  .pd-legend b { color: var(--accent2); }
-  .pd-legend .pd-delta, .pd-legend .pd-new { margin-left: 0; cursor: default; }
     /* ── Shared site navigation (floating, hidden by default) ─────────────── */
   /* Self-contained: defines its own colours so it looks the same on every
      page regardless of that page's theme variables. */
@@ -694,14 +637,14 @@
     </div>
 
     <div class="site-nav-group">
-      <div class="site-nav-group-label">Anomaly</div>
-      <a class="site-nav-link" href="anomaly_4_6_4_characters.html">Characters</a>
-      <a class="site-nav-link" href="anomaly_4_6_4_archetypes.html">Archetypes</a>
-      <a class="site-nav-link" href="anomaly_4_6_4_teams.html">Teams</a>
-      <a class="site-nav-link" href="anomaly_4_6_4_duos.html">Duos</a>
-      <a class="site-nav-link" href="anomaly_4_6_4_by_cost_teams.html">By-Cost Teams</a>
-      <a class="site-nav-link" href="anomaly_4_6_4_by_cost_archetypes.html">By-Cost Archetypes</a>
-      <a class="site-nav-link" href="anomaly_4_6_4_by_cost_characters.html">By-Cost Characters</a>
+      <div class="site-nav-group-label">APOC</div>
+      <a class="site-nav-link" href="apoc_characters.html">Characters</a>
+      <a class="site-nav-link" href="apoc_archetypes.html">Archetypes</a>
+      <a class="site-nav-link" href="apoc_teams.html">Teams</a>
+      <a class="site-nav-link" href="apoc_duos.html">Duos</a>
+      <a class="site-nav-link" href="apoc_by_cost_teams.html">By-Cost Teams</a>
+      <a class="site-nav-link" href="apoc_by_cost_archetypes.html">By-Cost Archetypes</a>
+      <a class="site-nav-link" href="apoc_by_cost_characters.html">By-Cost Characters</a>
     </div>
 
   </div>
@@ -711,12 +654,12 @@
 
   <div class="header">
     <div class="header-left">
-      <div class="header-badge">Anomaly</div>
-      <h1>Anomaly <span id="versionHeaderLabel">4.6.4</span> Characters</h1>
-      <div class="header-sub">FLOORS 0–4 + HARD · ENDGAME ANALYTICS · CHARACTER USAGE &amp; PERFORMANCE</div>
+      <div class="header-badge">APOC</div>
+      <h1>APOC <span id="versionHeaderLabel">4.6.4</span> Teams</h1>
+      <div class="header-sub">FLOOR 4 · ENDGAME ANALYTICS · TEAM COMPOSITION &amp; PERFORMANCE</div>
     </div>
     <div class="header-meta">
-      <div class="meta-chip"><span class="val" id="visibleCount">—</span><div class="lbl">Characters</div></div>
+      <div class="meta-chip"><span class="val" id="visibleCount">—</span><div class="lbl">Teams</div></div>
       <div class="meta-chip"><span class="val" id="visibleSamples">—</span><div class="lbl">Samples</div></div>
     <div class="version-switch" id="versionSwitch">
       <button class="version-switch-btn" id="versionSwitchBtn" type="button" title="Switch game version">
@@ -739,28 +682,21 @@
 
   <div class="controls">
 
-    <!-- Dimension filter -->
     <div class="ctrl-group">
-      <div class="ctrl-label">Floor</div>
+      <div class="ctrl-label">Node</div>
       <div class="btn-group" id="dimFilters">
         
-        <button class="btn-toggle dim-0 active" data-dim="0">F0</button>
+        <button class="btn-toggle dim-0 active" data-dim="0">N0</button>
         
-        <button class="btn-toggle dim-1 active" data-dim="1">F1</button>
+        <button class="btn-toggle dim-1 active" data-dim="1">N1</button>
         
-        <button class="btn-toggle dim-2 active" data-dim="2">F2</button>
+        <button class="btn-toggle dim-2 active" data-dim="2">N2</button>
         
-        <button class="btn-toggle dim-3 active" data-dim="3">F3</button>
-        
-        <button class="btn-toggle dim-4 active" data-dim="4">F4</button>
-        
-        <button class="btn-toggle dim-5 active" data-dim="5">F5*</button>
+        <button class="btn-toggle dim-3 active" data-dim="3">N3</button>
         
       </div>
     </div>
 
-    <!-- Eidolon range filter — hidden for legacy modes -->
-    
     <div class="ctrl-group">
       <div class="ctrl-label">Eidolon Range (at → up_to)</div>
       <div class="btn-group" id="eidFilters">
@@ -776,27 +712,52 @@
         <button class="btn-toggle range at6 active" data-at="6" data-upto="6">E6</button>
       </div>
     </div>
-    
 
-    <!-- Search -->
-    <div class="ctrl-group" style="flex:1; min-width:220px; max-width:380px;">
-      <div class="ctrl-label">Character Search</div>
-      <div class="search-wrap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input id="searchInput" type="text" placeholder="Search character, path, element, role…"/>
+    <div class="ctrl-group">
+      <div class="ctrl-label">Sustain</div>
+      <div class="btn-group">
+        <button class="btn-toggle sustain-on active"  id="btnSustainOn">✦ Sustain</button>
+        <button class="btn-toggle sustain-off active" id="btnSustainOff">✕ No Sustain</button>
       </div>
     </div>
 
-    <!-- Previous-version difference: ▲/▼ next to every metric vs the earlier version -->
-    <div class="ctrl-group">
-      <div class="ctrl-label">Version Compare</div>
-      <button class="btn-toggle pd-btn" id="prevDiffBtn" type="button" aria-pressed="false" title="Load the previous version and show how every metric changed. Green = improved, red = worse, grey = neutral metric.">Show previous version difference</button>
+    <div class="ctrl-group" style="flex:1; min-width:220px; max-width:380px;">
+      <div class="ctrl-label">Team Search</div>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input id="searchInput" type="text" placeholder="Search e.g. Dan Heng Imbibitor Lunae…"/>
+      </div>
     </div>
 
   </div>
 
+  <!-- Unified character picker: unlimited include/exclude, left-click=include, right-click=exclude -->
+  <div class="picker-panel">
+    <div class="picker-panel-title">Character Filters — unlimited include/exclude</div>
+    <div class="picker-panel-hint">
+      Click a character below to <b style="color:var(--green)">include</b> it (team must contain). Right-click (or long-press) to <b style="color:var(--red)">exclude</b> it (team must not contain). Click again to remove. Click an existing chip to scope it to specific nodes instead of all of them — e.g. exclude Castorice on <kbd>N1</kbd> only, or include her on <kbd>N1, N2</kbd> but not N3.
+    </div>
+
+    <div class="picker-chips" id="pickerChips">
+      <span class="picker-chips-empty" id="pickerChipsEmpty">No characters selected.</span>
+    </div>
+    <div class="picker-node-row" id="pickerNodeRow" style="display:none;"></div>
+
+    <div class="picker-search-row">
+      <div class="picker-search-wrap">
+        <div class="picker-search-input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input id="charPickerInput" type="text" placeholder="Search characters to include/exclude…" autocomplete="off"/>
+        </div>
+        <div class="picker-grid-dropdown" id="pickerGridDropdown">
+          <div class="picker-grid" id="pickerGrid"></div>
+        </div>
+      </div>
+      <button class="picker-clear-all" id="pickerClearAll">Clear all</button>
+    </div>
+  </div>
+
   <div class="results-info" id="resultsInfo">Loading…</div>
-  <div class="pd-legend" id="prevDiffLegend" hidden></div>
   <div class="active-filters-bar" id="activeFiltersBar"></div>
 
   <div class="table-wrap">
@@ -804,14 +765,14 @@
       <table id="mainTable">
         <thead>
           <tr>
-            <th class="lc-th" title="Expand a row to see its light cones"></th>
             <th class="num">#</th>
-            <th data-col="dim_key">Floor</th>
+            <th data-col="dim_key">Node</th>
             <th data-col="eid_range_key">Eid. Range</th>
-            <th data-col="Character">Character</th>
+            <th data-col="Team">Team</th>
+            <th data-col="Archetype_Core">Archetype</th>
             <th data-col="Appearance_Rate_pct" class="num sorted">App. Rate %</th>
             <th data-col="Samples" class="num">Samples</th>
-            <th data-col="Sustain_Percentage" class="num">Sustain %</th>
+            <th data-col="Sustain">Sustain</th>
             <th data-col="Full_Clear_Rate_pct" class="num">Full Star %</th>
             <th data-col="Total_Full_Clears" class="num">FS N</th>
             <th data-col="Min_Score" class="num">Min</th>
@@ -821,9 +782,6 @@
             <th data-col="Average_Score" class="num">Avg</th>
             <th data-col="Max_Score" class="num">Max</th>
             <th data-col="Std_Dev" class="num">σ</th>
-            <th data-col="Eidolon_0_pct" class="num">E0 %</th>
-            <th>Eid. Dist</th>
-            <th data-col="Eidolon_6_pct" class="num">E6 %</th>
             <th class="num">Dist</th>
           </tr>
         </thead>
@@ -859,45 +817,98 @@
 </div>
 <div class="dist-tooltip" id="distTooltip"></div>
 <script>
-const ICONS            = {"The Herta": "assets/icons/the_herta.webp", "Lightning Trailblazer": "assets/icons/lightning_trailblazer.webp", "Ice Trailblazer": "assets/icons/ice_trailblazer.webp", "Imaginary Trailblazer": "assets/icons/imaginary_trailblazer.webp", "Physical Trailblazer": "assets/icons/physical_trailblazer.webp", "Fire Trailblazer": "assets/icons/fire_trailblazer.webp", "Hyacine": "assets/icons/hyacine.webp", "Phainon": "assets/icons/phainon.webp", "Castorice": "assets/icons/castorice.webp", "Cipher": "assets/icons/cipher.webp", "Anaxa": "assets/icons/anaxa.webp", "Mydei": "assets/icons/mydei.webp", "Tribbie": "assets/icons/tribbie.webp", "Hysilens": "assets/icons/hysilens.webp", "The Dahlia": "assets/icons/the_dahlia.webp", "Ruan Mei": "assets/icons/ruan_mei.webp", "Sunday": "assets/icons/sunday.webp", "Robin": "assets/icons/robin.webp", "Acheron": "assets/icons/acheron.webp", "Black Swan": "assets/icons/black_swan.webp", "Sparkle": "assets/icons/sparkle.webp", "Aglaea": "assets/icons/aglaea.webp", "Boothill": "assets/icons/boothill.webp", "Jade": "assets/icons/jade.webp", "Firefly": "assets/icons/firefly.webp", "Rappa": "assets/icons/rappa.webp", "Jingliu": "assets/icons/jingliu.webp", "Yunli": "assets/icons/yunli.webp", "Kafka": "assets/icons/kafka.webp", "Dan Heng • Permansor Terrae": "assets/icons/dan_heng_permansor_terrae.webp", "Cerydra": "assets/icons/cerydra.webp", "Guinaifen": "assets/icons/guinaifen.webp", "Feixiao": "assets/icons/feixiao.webp", "Dr. Ratio": "assets/icons/dr_ratio.webp", "Aventurine": "assets/icons/aventurine.webp", "Fu Xuan": "assets/icons/fu_xuan.webp", "Luocha": "assets/icons/luocha.webp", "Topaz & Numby": "assets/icons/topaz_numby.webp", "Seele": "assets/icons/seele.webp", "Bronya": "assets/icons/bronya.webp", "Silver Wolf": "assets/icons/silver_wolf.webp", "Jing Yuan": "assets/icons/jing_yuan.webp", "Gepard": "assets/icons/gepard.webp", "Yanqing": "assets/icons/yanqing.webp", "Cyrene": "assets/icons/cyrene.webp", "Evernight": "assets/icons/evernight.webp", "Huohuo": "assets/icons/huohuo.webp", "Blade": "assets/icons/blade.webp", "Dan Heng • Imbibitor Lunae": "assets/icons/dan_heng_imbibitor_lunae.webp", "Argenti": "assets/icons/argenti.webp", "Lingsha": "assets/icons/lingsha.webp", "Fugue": "assets/icons/fugue.webp", "Clara": "assets/icons/clara.webp", "Dan Heng": "assets/icons/dan_heng.webp", "Sparxie": "assets/icons/sparxie.webp", "Himeko": "assets/icons/himeko.webp", "Jiaoqiu": "assets/icons/jiaoqiu.webp", "Sampo": "assets/icons/sampo.webp", "Luka": "assets/icons/luka.webp", "Imaginary March 7th": "assets/icons/imaginary_march_7th.webp", "Tingyun": "assets/icons/tingyun.webp", "Xueyi": "assets/icons/xueyi.webp", "Welt": "assets/icons/welt.webp", "Bailu": "assets/icons/bailu.webp", "Herta": "assets/icons/herta.webp", "Pela": "assets/icons/pela.webp", "Yukong": "assets/icons/yukong.webp", "Asta": "assets/icons/asta.webp", "Hook": "assets/icons/hook.webp", "Gallagher": "assets/icons/gallagher.webp", "Saber": "assets/icons/saber.webp", "Archer": "assets/icons/archer.webp", "Yao Guang": "assets/icons/yao_guang.webp", "Ashveil": "assets/icons/ashveil.webp", "Qingque": "assets/icons/qingque.webp", "Lynx": "assets/icons/lynx.webp", "Silver Wolf LV.999": "assets/icons/silver_wolf_lv999.webp", "Natasha": "assets/icons/natasha.webp", "Evanescia": "assets/icons/evanescia.webp", "Arlan": "assets/icons/arlan.webp", "Serval": "assets/icons/serval.webp", "Moze": "assets/icons/moze.webp", "Misha": "assets/icons/misha.webp", "Sushang": "assets/icons/sushang.webp", "Hanya": "assets/icons/hanya.webp", "Mortenax Blade": "assets/icons/mortenax_blade.webp", "Ice March 7th": "assets/icons/ice_march_7th.webp", "Himeko • Nova": "assets/icons/himeko_nova.webp", "Rin Tohsaka": "assets/icons/rin_tohsaka.webp", "Gilgamesh": "assets/icons/gilgamesh.webp", "Robin • Summeretto": "assets/icons/robin_summeretto.webp", "Aventurine • Waveflair": "assets/icons/aventurine_waveflair.webp", "Pearl": "assets/icons/pearl.webp"};
-const DIM_FIELD        = 'floor';
-const DIM_LABEL        = 'Floor';
-const DIM_GROUP_LABELS = {"0": "FLOOR 0", "1": "FLOOR 1", "2": "FLOOR 2", "3": "FLOOR 3", "4": "FLOOR 4", "5": "FLOOR 5 (HARD)"};
-const IS_LEGACY        = false;
-const COL_COUNT        = (IS_LEGACY ? 16 : 19) + 1; // +1 = light-cone expander column
-const ROW_H    = 48;
+const ICONS           = {"The Herta": "assets/icons/the_herta.webp", "Lightning Trailblazer": "assets/icons/lightning_trailblazer.webp", "Ice Trailblazer": "assets/icons/ice_trailblazer.webp", "Imaginary Trailblazer": "assets/icons/imaginary_trailblazer.webp", "Physical Trailblazer": "assets/icons/physical_trailblazer.webp", "Fire Trailblazer": "assets/icons/fire_trailblazer.webp", "Hyacine": "assets/icons/hyacine.webp", "Phainon": "assets/icons/phainon.webp", "Castorice": "assets/icons/castorice.webp", "Cipher": "assets/icons/cipher.webp", "Anaxa": "assets/icons/anaxa.webp", "Mydei": "assets/icons/mydei.webp", "Tribbie": "assets/icons/tribbie.webp", "Hysilens": "assets/icons/hysilens.webp", "The Dahlia": "assets/icons/the_dahlia.webp", "Ruan Mei": "assets/icons/ruan_mei.webp", "Sunday": "assets/icons/sunday.webp", "Robin": "assets/icons/robin.webp", "Acheron": "assets/icons/acheron.webp", "Black Swan": "assets/icons/black_swan.webp", "Sparkle": "assets/icons/sparkle.webp", "Aglaea": "assets/icons/aglaea.webp", "Boothill": "assets/icons/boothill.webp", "Jade": "assets/icons/jade.webp", "Firefly": "assets/icons/firefly.webp", "Rappa": "assets/icons/rappa.webp", "Jingliu": "assets/icons/jingliu.webp", "Yunli": "assets/icons/yunli.webp", "Kafka": "assets/icons/kafka.webp", "Dan Heng • Permansor Terrae": "assets/icons/dan_heng_permansor_terrae.webp", "Cerydra": "assets/icons/cerydra.webp", "Guinaifen": "assets/icons/guinaifen.webp", "Feixiao": "assets/icons/feixiao.webp", "Dr. Ratio": "assets/icons/dr_ratio.webp", "Aventurine": "assets/icons/aventurine.webp", "Fu Xuan": "assets/icons/fu_xuan.webp", "Luocha": "assets/icons/luocha.webp", "Topaz & Numby": "assets/icons/topaz_numby.webp", "Seele": "assets/icons/seele.webp", "Bronya": "assets/icons/bronya.webp", "Silver Wolf": "assets/icons/silver_wolf.webp", "Jing Yuan": "assets/icons/jing_yuan.webp", "Gepard": "assets/icons/gepard.webp", "Yanqing": "assets/icons/yanqing.webp", "Cyrene": "assets/icons/cyrene.webp", "Evernight": "assets/icons/evernight.webp", "Huohuo": "assets/icons/huohuo.webp", "Blade": "assets/icons/blade.webp", "Dan Heng • Imbibitor Lunae": "assets/icons/dan_heng_imbibitor_lunae.webp", "Argenti": "assets/icons/argenti.webp", "Lingsha": "assets/icons/lingsha.webp", "Fugue": "assets/icons/fugue.webp", "Clara": "assets/icons/clara.webp", "Dan Heng": "assets/icons/dan_heng.webp", "Sparxie": "assets/icons/sparxie.webp", "Himeko": "assets/icons/himeko.webp", "Jiaoqiu": "assets/icons/jiaoqiu.webp", "Sampo": "assets/icons/sampo.webp", "Luka": "assets/icons/luka.webp", "Imaginary March 7th": "assets/icons/imaginary_march_7th.webp", "Tingyun": "assets/icons/tingyun.webp", "Xueyi": "assets/icons/xueyi.webp", "Welt": "assets/icons/welt.webp", "Bailu": "assets/icons/bailu.webp", "Herta": "assets/icons/herta.webp", "Pela": "assets/icons/pela.webp", "Yukong": "assets/icons/yukong.webp", "Asta": "assets/icons/asta.webp", "Hook": "assets/icons/hook.webp", "Gallagher": "assets/icons/gallagher.webp", "Saber": "assets/icons/saber.webp", "Archer": "assets/icons/archer.webp", "Yao Guang": "assets/icons/yao_guang.webp", "Ashveil": "assets/icons/ashveil.webp", "Qingque": "assets/icons/qingque.webp", "Lynx": "assets/icons/lynx.webp", "Silver Wolf LV.999": "assets/icons/silver_wolf_lv999.webp", "Natasha": "assets/icons/natasha.webp", "Evanescia": "assets/icons/evanescia.webp", "Arlan": "assets/icons/arlan.webp", "Serval": "assets/icons/serval.webp", "Moze": "assets/icons/moze.webp", "Misha": "assets/icons/misha.webp", "Sushang": "assets/icons/sushang.webp", "Hanya": "assets/icons/hanya.webp", "Mortenax Blade": "assets/icons/mortenax_blade.webp", "Ice March 7th": "assets/icons/ice_march_7th.webp", "Himeko • Nova": "assets/icons/himeko_nova.webp", "Rin Tohsaka": "assets/icons/rin_tohsaka.webp", "Gilgamesh": "assets/icons/gilgamesh.webp", "Robin • Summeretto": "assets/icons/robin_summeretto.webp", "Aventurine • Waveflair": "assets/icons/aventurine_waveflair.webp", "Pearl": "assets/icons/pearl.webp", "Aeon ★ Aha": "assets/icons/aeon_aha.webp"};
+const DIM_FIELD       = 'node';
+const DIM_LABEL       = 'Node';
+const DIM_GROUP_LABELS = {"0": "NODE 0 \u2014 All Nodes", "1": "NODE 1 \u2014 First Half", "2": "NODE 2 \u2014 Second Half", "3": "NODE 3 \u2014 Third Half"};
+
+const ROW_H    = 46;
 const OVERSCAN = 6;
 const VIEWPORT_H = 600;
 
-let RAW_DATA = [];
-let MAX_RATE = 1;
+let RAW_DATA        = [];
+let MAX_RATE        = 1;
+let ALL_CHAR_NAMES  = [];
+let TOKEN_INDEX     = new Map();
 
-// ---- State ----
+// Build a lookup of base name -> icon url for the picker grid
+function lookupIconUrl(name) {
+  let url = ICONS[name];
+  if (!url) url = ICONS[name.replace(/\s+LV\.\d+$/, '').trim()];
+  if (url && !url.startsWith('http')) url = "../" + url;
+  return url || null;
+}
+
+// Multi-word search: split query into words, AND across words.
+// "dan heng" -> needs a token containing "dan" AND a token containing "heng",
+// so "Dan Heng • Imbibitor Lunae" matches even though it's two separate tokens.
+function searchIndex(query) {
+  const words = query.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return null;
+
+  let resultSet = null;
+  for (const word of words) {
+    const wordHits = new Set();
+    TOKEN_INDEX.forEach((indices, tok) => {
+      if (tok.includes(word)) indices.forEach(i => wordHits.add(i));
+    });
+    resultSet = resultSet === null ? wordHits : new Set([...resultSet].filter(i => wordHits.has(i)));
+    if (resultSet.size === 0) break;
+  }
+  return resultSet;
+}
+
 let activeDims   = new Set();
 let activeRanges = new Set(['0_6']); // E0–E6 only by default (full set is built from data in prepareData)
-let searchTerm = '';
-let sortCol    = 'Appearance_Rate_pct';
-let sortAsc    = false;
+let showSustain   = true;
+let showNoSustain = true;
+let searchTerm    = '';
+let sortCol       = 'Appearance_Rate_pct';
+let sortAsc       = false;
+
+// Character filters: Map<charNameLower, { name, mode: 'include'|'exclude', nodes: Set(dim_key)|null }>
+// nodes === null means "applies to every node/floor" (the default). A non-null Set scopes the filter to
+// only those dim_key values — e.g. exclude Castorice on node 1 only, or include her on nodes 1+2 but not 3.
+const charFilters = new Map();
+let openNodeKey = null; // which chip currently has the node-scope row open
+
 let filteredData = [];
 
 function recompute() {
-  let candidate = RAW_DATA;
-
-  if (searchTerm) {
-    // Normalize special characters to spaces and split into individual query tokens
-    const queryTokens = searchTerm.replace(/[•&]/g, ' ').split(/\s+/).filter(t => t);
-    
-    candidate = RAW_DATA.filter(r => 
-      queryTokens.every(qTok => r._charLower.includes(qTok))
-    );
+  let candidate;
+  if (searchTerm.length >= 2) {
+    const hits = searchIndex(searchTerm);
+    candidate = hits ? [...hits].map(i => RAW_DATA[i]) : [];
+  } else if (searchTerm.length === 1) {
+    candidate = RAW_DATA.filter(r => r._teamLower.includes(searchTerm));
+  } else {
+    candidate = RAW_DATA;
   }
 
-  filteredData = candidate.filter(r => {
-    if (!activeDims.has(r.dim_key)) return false;
-    if (!IS_LEGACY && !activeRanges.has(r.eid_range_key)) return false;
-    if (!ColumnFilter.passes(r)) return false;
-    return true;
-  });
+  candidate = candidate.filter(r =>
+    activeDims.has(r.dim_key) &&
+    activeRanges.has(r.eid_range_key) &&
+    (r.Sustain ? showSustain : showNoSustain) &&
+    ColumnFilter.passes(r)
+  );
+
+  const activeFilters = [...charFilters.values()];
+  if (activeFilters.length > 0) {
+    candidate = candidate.filter(r => {
+      for (const f of activeFilters) {
+        // Node-scoped filter: if this filter is restricted to specific nodes
+        // and the current row isn't on one of them, the filter simply doesn't
+        // apply to this row — skip to the next filter rather than reject/keep.
+        if (f.nodes && f.nodes.size && !f.nodes.has(r.dim_key)) continue;
+        const present = r._membersLower.includes(f.name.toLowerCase());
+        if (f.mode === 'include' && !present) return false;
+        if (f.mode === 'exclude' && present)  return false;
+      }
+      return true;
+    });
+  }
+
+  filteredData = candidate;
 
   filteredData.sort((a, b) => {
     let av = a[sortCol], bv = b[sortCol];
@@ -907,21 +918,26 @@ function recompute() {
     return sortAsc ? (av > bv ? 1 : -1) : (av < bv ? 1 : -1);
   });
 
-  rebuildRowOffsets();
   updateMeta();
-  document.querySelector('.table-scroll').scrollTop = 0;
   renderViewport();
 }
 
 function updateMeta() {
   document.getElementById('visibleCount').textContent = filteredData.length.toLocaleString();
-  const ssum = filteredData.reduce((s,r) => s + (r.Samples||0), 0);
+  const ssum = filteredData.reduce((s,r) => s + r.Samples, 0);
   document.getElementById('visibleSamples').textContent = ssum > 9999 ? (ssum/1000).toFixed(0)+'K' : ssum.toLocaleString();
-  document.getElementById('resultsInfo').innerHTML = `Showing <span>${filteredData.length}</span> characters`;
+  document.getElementById('resultsInfo').innerHTML = `Showing <span>${filteredData.length}</span> teams`;
 }
 
-// ---- Icon helper ----
-function buildIconHtml(name) {
+function parseMembers(team) {
+  return team
+    .replace(/^\(|\)$/g, '')
+    .split(/\s*[,\/\+]\s*/)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+function iconEl(name) {
   let url = ICONS[name];
   if (!url) url = ICONS[name.replace(/\s+LV\.\d+$/, '').trim()];
   if (url) {
@@ -933,45 +949,10 @@ function buildIconHtml(name) {
   return `<div class="char-icon-placeholder" title="${name}">${name.slice(0,2).toUpperCase()}</div>`;
 }
 
-// ---- Tag helpers ----
-function elTag(el) {
-  if (!el) return '';
-  const cls = 'tag-el-' + el.toLowerCase().replace(/\s+/g,'-');
-  return `<span class="tag ${cls}">${el}</span>`;
-}
-function pathTag(path) {
-  if (!path) return '';
-  return `<span class="tag tag-path">${path}</span>`;
-}
-function roleTag(role) {
-  if (!role) return '';
-  const cls = 'tag-role-' + (role.toLowerCase().replace(/\s+/g,'-') || 'other');
-  return `<span class="tag ${cls}">${role}</span>`;
-}
-function rarityTag(r) {
-  if (!r) return '';
-  return `<span class="tag tag-rarity${r}">★${r}</span>`;
-}
-
-// ---- Eidolon distribution mini bar ----
-function eidDistHtml(r) {
-  if (IS_LEGACY) return '';
-  const vals = [0,1,2,3,4,5,6].map(e => r[`Eidolon_${e}_pct`]);
-  if (vals.every(v => v == null)) return '<span class="eid-dist-na">—</span>';
-  const maxVal = Math.max(...vals.filter(v => v != null), 1);
-  const segs = vals.map((v, e) => {
-    const h = v == null ? 2 : Math.max(2, Math.round((v / maxVal) * 18));
-    const title = v == null ? `E${e}: —` : `E${e}: ${v.toFixed(1)}%`;
-    return `<div class="eid-seg-wrap"><div class="eid-seg e${e}" style="height:${h}px" title="${title}"></div><span class="eid-seg-lbl">${e}</span></div>`;
-  });
-  return `<div class="eid-dist">${segs.join('')}</div>`;
-}
-
-// ---- Format helpers ----
-function fmtPct(v, d=1)  { return v == null ? '—' : v.toFixed(d) + '%'; }
-function fmtNum(v, d=2)  { return v == null ? '—' : v.toFixed(d); }
-function fmtInt(v)       { return v == null ? '—' : v.toLocaleString(); }
-function fullStarCls(v)  { return v >= 90 ? 'fullstar-high' : v >= 70 ? 'fullstar-mid' : 'fullstar-low'; }
+function fmtPct(v)      { return v == null ? '—' : v.toFixed(2) + '%'; }
+function fmtNum(v, d=2) { return v == null ? '—' : v.toFixed(d); }
+function fmtInt(v)      { return v == null ? '—' : v.toLocaleString(); }
+function fullStarCls(v) { return v >= 90 ? 'fullstar-high' : v >= 70 ? 'fullstar-mid' : 'fullstar-low'; }
 function eidLabel(at, upto) { return at === upto ? `E${at}` : `E${at}→${upto}`; }
 function eidCls(at, upto)   { return `eid-range-badge at${at}${at === upto ? ' exact' : ''}`; }
 
@@ -981,139 +962,329 @@ function distBtnHTML(r, fIdx) {
 }
 
 function rowHTML(r, rank, fIdx) {
-  const ratePct = Math.min(100, (r.Appearance_Rate_pct / MAX_RATE) * 100);
-  const at = r.at_eidolon_level, upto = r.up_to_eidolon_level;
-  const eidRangeCell = IS_LEGACY ? '' : `<td><span class="${eidCls(at,upto)}">${eidLabel(at,upto)}</span></td>`;
-  const eidCols = IS_LEGACY ? '' : `
-    <td class="num"><span class="score-num">${fmtPct(r['Eidolon_0_pct'])}</span>${PrevDiff.delta(r,'Eidolon_0_pct',1)}</td>
-    <td>${eidDistHtml(r)}</td>
-    <td class="num"><span class="score-num">${fmtPct(r['Eidolon_6_pct'])}</span>${PrevDiff.delta(r,'Eidolon_6_pct',1)}</td>`;
-
-  return `<tr${LC.isOpen(r) ? ' class="lc-open"' : ''}>
-    ${LC.toggleCellHtml(r, fIdx)}
+  const ratePct    = Math.min(100, (r.Appearance_Rate_pct / MAX_RATE) * 100);
+  const at         = r.at_eidolon_level, upto = r.up_to_eidolon_level;
+  const sustainHtml = r.Sustain
+    ? `<span class="sustain-pill yes">Sustain</span>`
+    : `<span class="sustain-pill no">No Sustain</span>`;
+  const archHtml = r.Archetype_Core
+    ? `<span class="arch-pill" title="${r.Archetype_Core}">${r.Archetype_Core}</span>`
+    : `<span class="score-num" style="color:var(--text3)">—</span>`;
+  return `<tr>
     <td class="rank-cell${rank<=3?' top3':''}">${rank}</td>
     <td><span class="dim-badge d${r.dim_key}">${r.dim_key}</span></td>
-    ${eidRangeCell}
-    <td><div class="char-cell">${r._iconHtml}<div class="char-info"><span class="char-name">${r.Character}${PrevDiff.newBadge(r)}</span><div class="char-tags">${rarityTag(r.rarity)}${elTag(r.element)}${pathTag(r.path)}${roleTag(r.role)}</div></div></div></td>
-    <td class="num"><div class="rate-bar-wrap"><div class="rate-bar-bg"><div class="rate-bar-fill" style="width:${ratePct.toFixed(1)}%"></div></div><span class="rate-val">${fmtPct(r.Appearance_Rate_pct,2)}</span>${PrevDiff.delta(r,'Appearance_Rate_pct',2)}</div></td>
-    <td class="num"><span class="score-num samp">${fmtInt(r.Samples)}</span>${PrevDiff.delta(r,'Samples',0)}</td>
-    <td class="num"><span class="sustain-pct">${fmtPct(r.Sustain_Percentage)}</span>${PrevDiff.delta(r,'Sustain_Percentage',1)}</td>
-    <td class="num"><span class="fullstar-pct ${fullStarCls(r.Full_Clear_Rate_pct)}">${fmtPct(r.Full_Clear_Rate_pct)}</span>${PrevDiff.delta(r,'Full_Clear_Rate_pct',1)}</td>
-    <td class="num"><span class="score-num">${fmtInt(r.Total_Full_Clears)}</span>${PrevDiff.delta(r,'Total_Full_Clears',0)}</td>
-    <td class="num"><span class="score-num">${fmtNum(r.Min_Score,1)}</span>${PrevDiff.delta(r,'Min_Score',1)}</td>
-    <td class="num"><span class="score-num">${fmtNum(r.Percentile_25,1)}</span>${PrevDiff.delta(r,'Percentile_25',1)}</td>
-    <td class="num"><span class="score-num median">${fmtNum(r.Median_Score,1)}</span>${PrevDiff.delta(r,'Median_Score',1)}</td>
-    <td class="num"><span class="score-num">${fmtNum(r.Percentile_75,1)}</span>${PrevDiff.delta(r,'Percentile_75',1)}</td>
-    <td class="num"><span class="score-num avg">${fmtNum(r.Average_Score,2)}</span>${PrevDiff.delta(r,'Average_Score',2)}</td>
-    <td class="num"><span class="score-num maxv">${fmtNum(r.Max_Score,1)}</span>${PrevDiff.delta(r,'Max_Score',1)}</td>
-    <td class="num"><span class="score-num std">${fmtNum(r.Std_Dev,2)}</span>${PrevDiff.delta(r,'Std_Dev',2)}</td>
-    ${eidCols}
+    <td><span class="${eidCls(at,upto)}">${eidLabel(at,upto)}</span></td>
+    <td><div class="team-cell"><div class="team-icons">${r._iconsHtml}</div><span class="team-name" title="${r.Team}">${r.Team}</span></div></td>
+    <td>${archHtml}</td>
+    <td class="num"><div class="rate-bar-wrap"><div class="rate-bar-bg"><div class="rate-bar-fill" style="width:${ratePct.toFixed(1)}%"></div></div><span class="rate-val">${fmtPct(r.Appearance_Rate_pct)}</span></div></td>
+    <td class="num"><span class="score-num samp">${fmtInt(r.Samples)}</span></td>
+    <td>${sustainHtml}</td>
+    <td class="num"><span class="fullstar-pct ${fullStarCls(r.Full_Clear_Rate_pct)}">${fmtPct(r.Full_Clear_Rate_pct)}</span></td>
+    <td class="num"><span class="score-num">${fmtInt(r.Total_Full_Clears)}</span></td>
+    <td class="num"><span class="score-num">${fmtNum(r.Min_Score,1)}</span></td>
+    <td class="num"><span class="score-num">${fmtNum(r.Percentile_25,1)}</span></td>
+    <td class="num"><span class="score-num median">${fmtNum(r.Median_Score,1)}</span></td>
+    <td class="num"><span class="score-num">${fmtNum(r.Percentile_75,1)}</span></td>
+    <td class="num"><span class="score-num avg">${fmtNum(r.Average_Score,2)}</span></td>
+    <td class="num"><span class="score-num maxv">${fmtNum(r.Max_Score,1)}</span></td>
+    <td class="num"><span class="score-num std">${fmtNum(r.Std_Dev,2)}</span></td>
     ${distBtnHTML(r, fIdx)}
   </tr>`;
 }
 
-// ---- Virtual scroll ----
 (function setupVirtualScroll() {
-  const ts = document.querySelector('.table-scroll');
-  ts.style.maxHeight = VIEWPORT_H + 'px';
-  ts.style.overflowY = 'auto';
-  ts.addEventListener('scroll', renderViewport, { passive: true });
+  const tableScroll = document.querySelector('.table-scroll');
+  tableScroll.style.maxHeight = VIEWPORT_H + 'px';
+  tableScroll.style.overflowY = 'auto';
+  tableScroll.addEventListener('scroll', () => renderViewport(), { passive: true });
 })();
 
-// Row offsets for the virtual scroller. Rows are normally ROW_H tall, but a row
-// whose light-cone panel is open is ROW_H + LC.PANEL_H, so the cumulative tops
-// are rebuilt whenever the filtered list changes or a panel opens/closes.
-let ROW_OFFSETS = new Float64Array(1);
-function rebuildRowOffsets() {
-  const n = filteredData.length;
-  const o = new Float64Array(n + 1);
-  for (let i = 0; i < n; i++) o[i + 1] = o[i] + ROW_H + (LC.isOpen(filteredData[i]) ? LC.PANEL_H : 0);
-  ROW_OFFSETS = o;
-}
-// Index of the row that contains vertical offset y (binary search).
-function rowIndexAt(y) {
-  let lo = 0, hi = filteredData.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (ROW_OFFSETS[mid] <= y) lo = mid; else hi = mid - 1;
-  }
-  return lo;
-}
-
 function renderViewport() {
-  const tbody = document.getElementById('tableBody');
-  const ts    = document.querySelector('.table-scroll');
+  const tbody       = document.getElementById('tableBody');
+  const tableScroll = document.querySelector('.table-scroll');
 
   if (filteredData.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="${COL_COUNT}"><div class="empty-state"><div class="icon">⚡</div><p>No characters match current filters</p></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="18"><div class="empty-state"><div class="icon">⚡</div><p>No teams match current filters</p></div></td></tr>`;
     return;
   }
 
-  const scrollTop  = ts.scrollTop;
-  const startIdx   = Math.max(0, rowIndexAt(scrollTop) - OVERSCAN);
-  const endIdx     = Math.min(filteredData.length, rowIndexAt(scrollTop + VIEWPORT_H) + 1 + OVERSCAN);
-  const padTop     = ROW_OFFSETS[startIdx];
-  const padBottom  = ROW_OFFSETS[filteredData.length] - ROW_OFFSETS[endIdx];
+  const scrollTop  = tableScroll.scrollTop;
+  const startIdx   = Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN);
+  const endIdx     = Math.min(filteredData.length, Math.ceil((scrollTop + VIEWPORT_H) / ROW_H) + OVERSCAN);
+  const paddingTop    = startIdx * ROW_H;
+  const paddingBottom = (filteredData.length - endIdx) * ROW_H;
 
   let html = '';
-  if (padTop > 0) html += `<tr style="height:${padTop}px"><td colspan="${COL_COUNT}" style="padding:0;border:none"></td></tr>`;
+  if (paddingTop > 0) {
+    html += `<tr style="height:${paddingTop}px"><td colspan="18" style="padding:0;border:none"></td></tr>`;
+  }
 
   let lastDim = startIdx > 0 ? filteredData[startIdx - 1].dim_key : null;
   for (let i = startIdx; i < endIdx; i++) {
     const r = filteredData[i];
     if (r.dim_key !== lastDim) {
       const lbl = DIM_GROUP_LABELS[r.dim_key] || `${DIM_LABEL} ${r.dim_key}`;
-      html += `<tr class="group-sep"><td colspan="${COL_COUNT}"><span class="group-label-${r.dim_key}">${lbl}</span></td></tr>`;
+      html += `<tr class="group-sep"><td colspan="18"><span class="group-label-${r.dim_key}">${lbl}</span></td></tr>`;
       lastDim = r.dim_key;
     }
-    html += rowHTML(r, i + 1, i) + LC.panelRowHtml(r, i);
+    html += rowHTML(r, i + 1, i);
   }
 
-  if (padBottom > 0) html += `<tr style="height:${padBottom}px"><td colspan="${COL_COUNT}" style="padding:0;border:none"></td></tr>`;
+  if (paddingBottom > 0) {
+    html += `<tr style="height:${paddingBottom}px"><td colspan="18" style="padding:0;border:none"></td></tr>`;
+  }
+
   tbody.innerHTML = html;
-  LC.afterRender(tbody);
 }
 
-// ---- Distribution button (event-delegated) ----
+// ---- Distribution button (event-delegated: rows are re-rendered on every scroll/filter) ----
 document.getElementById('tableBody').addEventListener('click', (e) => {
   const btn = e.target.closest('.dist-btn');
   if (!btn) return;
   const r = filteredData[parseInt(btn.dataset.fidx, 10)];
   if (!r || typeof window.openDistribution !== 'function') return;
-  const meta = IS_LEGACY ? '' : `<div class="dist-meta-chip"><span class="v">${eidLabel(r.at_eidolon_level, r.up_to_eidolon_level)}</span><div class="l">${DIM_LABEL} ${r.dim_key}</div></div>`;
-  window.openDistribution(r, r.Character, meta);
+  const label = r.Team;
+  const meta = `<div class="dist-meta-chip"><span class="v">${eidLabel(r.at_eidolon_level, r.up_to_eidolon_level)}</span><div class="l">${DIM_LABEL} ${r.dim_key}</div></div>`;
+  window.openDistribution(r, label, meta);
 });
 
-// ---- Debounce ----
-function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
 
-// ---- Event wiring ----
 document.querySelectorAll('#dimFilters .btn-toggle').forEach(btn => {
   btn.addEventListener('click', () => {
     const d = parseInt(btn.dataset.dim);
     if (activeDims.has(d)) {
       if (activeDims.size > 1) { activeDims.delete(d); btn.classList.remove('active'); }
     } else { activeDims.add(d); btn.classList.add('active'); }
+    document.querySelector('.table-scroll').scrollTop = 0;
     recompute();
   });
 });
 
-if (!IS_LEGACY) {
-  document.querySelectorAll('#eidFilters .btn-toggle').forEach(btn => {
+document.querySelectorAll('#eidFilters .btn-toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const key = `${btn.dataset.at}_${btn.dataset.upto}`;
+    if (activeRanges.has(key)) {
+      if (activeRanges.size > 1) { activeRanges.delete(key); btn.classList.remove('active'); }
+    } else { activeRanges.add(key); btn.classList.add('active'); }
+    document.querySelector('.table-scroll').scrollTop = 0;
+    recompute();
+  });
+});
+
+document.getElementById('btnSustainOn').addEventListener('click', () => {
+  if (showSustain && !showNoSustain) return;
+  showSustain = !showSustain;
+  document.getElementById('btnSustainOn').classList.toggle('active', showSustain);
+  document.querySelector('.table-scroll').scrollTop = 0;
+  recompute();
+});
+document.getElementById('btnSustainOff').addEventListener('click', () => {
+  if (!showSustain && showNoSustain) return;
+  showNoSustain = !showNoSustain;
+  document.getElementById('btnSustainOff').classList.toggle('active', showNoSustain);
+  document.querySelector('.table-scroll').scrollTop = 0;
+  recompute();
+});
+
+// Free-text search — debounced, multi-word AND across tokens.
+// Fixes "Dan Heng" type queries previously broken by spacing.
+document.getElementById('searchInput').addEventListener('input', debounce(e => {
+  searchTerm = e.target.value.trim().toLowerCase();
+  document.querySelector('.table-scroll').scrollTop = 0;
+  recompute();
+}, 200));
+
+// ---- Unified character picker (unlimited include/exclude) ----
+
+function nodeLabelFor(f) {
+  if (!f.nodes || f.nodes.size === 0) return '';
+  const dimBtns = [...document.querySelectorAll('#dimFilters .btn-toggle')];
+  return [...f.nodes].sort((a, b) => a - b).map(d => {
+    const btn = dimBtns.find(b => parseInt(b.dataset.dim, 10) === d);
+    return btn ? btn.textContent.trim() : (DIM_LABEL[0] + d);
+  }).join(',');
+}
+
+function renderChips() {
+  const wrap = document.getElementById('pickerChips');
+  if (charFilters.size === 0) {
+    wrap.innerHTML = `<span class="picker-chips-empty" id="pickerChipsEmpty">No characters selected.</span>`;
+    openNodeKey = null;
+    renderNodeRow();
+    return;
+  }
+  wrap.innerHTML = [...charFilters.values()].map(f => {
+    const url = lookupIconUrl(f.name);
+    const iconHtml = url
+      ? `<img src="${url}" alt="${f.name}" onerror="this.style.display='none'"/>`
+      : `<span class="chip-icon-ph">${f.name.slice(0,2).toUpperCase()}</span>`;
+    const modeIcon = f.mode === 'include' ? '✓' : '✕';
+    const nodeText = nodeLabelFor(f);
+    const nodeLabel = nodeText ? `<span class="chip-node" title="Applies only to ${DIM_LABEL.toLowerCase()}(s): ${nodeText}">${nodeText}</span>` : '';
+    return `<span class="picker-chip ${f.mode}" data-chip="${f.name.toLowerCase()}" title="Click to scope to specific ${DIM_LABEL.toLowerCase()}s">${iconHtml}<span>${f.name}</span>${nodeLabel}<span class="chip-mode">${modeIcon}</span><button class="chip-remove" data-remove="${f.name.toLowerCase()}" title="Remove">×</button></span>`;
+  }).join('');
+
+  wrap.querySelectorAll('.picker-chip').forEach(chip => {
+    chip.addEventListener('click', (e) => {
+      if (e.target.closest('.chip-remove')) return;
+      const key = chip.dataset.chip;
+      openNodeKey = (openNodeKey === key) ? null : key;
+      renderNodeRow();
+    });
+  });
+
+  wrap.querySelectorAll('.chip-remove').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      charFilters.delete(btn.dataset.remove);
+      if (openNodeKey === btn.dataset.remove) openNodeKey = null;
+      renderChips();
+      renderPickerGrid(document.getElementById('charPickerInput').value.trim().toLowerCase());
+      recompute();
+    });
+  });
+
+  renderNodeRow();
+}
+
+// Render the node/floor scope row for whichever chip is currently open.
+// Default (no selection, "All <dim>s" active) means the filter applies
+// everywhere, unchanged from before this feature existed.
+function renderNodeRow() {
+  const row = document.getElementById('pickerNodeRow');
+  if (!openNodeKey) { row.style.display = 'none'; row.innerHTML = ''; return; }
+
+  const f = charFilters.get(openNodeKey);
+  if (!f) { row.style.display = 'none'; row.innerHTML = ''; return; }
+
+  const dimBtns = [...document.querySelectorAll('#dimFilters .btn-toggle')].map(b => ({
+    dim: parseInt(b.dataset.dim, 10), label: b.textContent.trim(),
+  }));
+  const selected = f.nodes || new Set();
+
+  const anyActive = !f.nodes || f.nodes.size === 0;
+  const modeCls = f.mode === 'exclude' ? 'mode-exclude' : '';
+  const anyBtn = `<button class="picker-node-btn any ${anyActive ? 'node-active ' + modeCls : ''}" data-node="any">All ${DIM_LABEL}s</button>`;
+  const nodeButtons = dimBtns.map(({ dim, label }) => {
+    const isActive = selected.has(dim);
+    return `<button class="picker-node-btn ${isActive ? 'node-active ' + modeCls : ''}" data-node="${dim}">${label}</button>`;
+  }).join('');
+
+  row.style.display = 'flex';
+  row.innerHTML = `<div class="picker-node-row-label">${f.name} — which ${DIM_LABEL.toLowerCase()}(s) this ${f.mode === 'include' ? 'include' : 'exclude'} filter applies to (multi-select, default = all)</div>${anyBtn}${nodeButtons}`;
+
+  row.querySelectorAll('.picker-node-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      const key = `${btn.dataset.at}_${btn.dataset.upto}`;
-      if (activeRanges.has(key)) {
-        if (activeRanges.size > 1) { activeRanges.delete(key); btn.classList.remove('active'); }
-      } else { activeRanges.add(key); btn.classList.add('active'); }
+      const val = btn.dataset.node;
+      const current = charFilters.get(openNodeKey);
+      if (!current) return;
+      if (val === 'any') {
+        current.nodes = null; // clear scoping, applies to every node/floor again
+      } else {
+        const d = parseInt(val, 10);
+        if (!current.nodes) current.nodes = new Set();
+        if (current.nodes.has(d)) {
+          current.nodes.delete(d);
+          if (current.nodes.size === 0) current.nodes = null;
+        } else {
+          current.nodes.add(d);
+        }
+      }
+      renderChips(); // re-renders chips and re-opens the node row for openNodeKey automatically
+      renderPickerGrid(document.getElementById('charPickerInput').value.trim().toLowerCase());
       recompute();
     });
   });
 }
 
-document.getElementById('searchInput').addEventListener('input', debounce(e => {
-  searchTerm = e.target.value.trim().toLowerCase();
+function cycleCharFilter(name) {
+  const key = name.toLowerCase();
+  const existing = charFilters.get(key);
+  if (!existing) {
+    charFilters.set(key, { name, mode: 'include', nodes: null });
+  } else if (existing.mode === 'include') {
+    charFilters.set(key, { name, mode: 'exclude', nodes: existing.nodes });
+  } else {
+    charFilters.delete(key);
+  }
+  renderChips();
+  renderPickerGrid(document.getElementById('charPickerInput').value.trim().toLowerCase());
   recompute();
-}, 200));
+}
+
+function setCharFilterMode(name, mode) {
+  const key = name.toLowerCase();
+  const existing = charFilters.get(key);
+  if (existing && existing.mode === mode) {
+    charFilters.delete(key); // clicking same mode again removes it
+  } else {
+    charFilters.set(key, { name, mode, nodes: null });
+  }
+  renderChips();
+  renderPickerGrid(document.getElementById('charPickerInput').value.trim().toLowerCase());
+  recompute();
+}
+
+function renderPickerGrid(query) {
+  const grid = document.getElementById('pickerGrid');
+  const q = (query || '').toLowerCase();
+  const matches = q
+    ? ALL_CHAR_NAMES.filter(n => n.toLowerCase().includes(q))
+    : ALL_CHAR_NAMES;
+
+  if (matches.length === 0) {
+    grid.innerHTML = `<div class="picker-grid-empty">No characters found</div>`;
+    return;
+  }
+
+  grid.innerHTML = matches.map(name => {
+    const key = name.toLowerCase();
+    const existing = charFilters.get(key);
+    const stateCls = existing ? (existing.mode === 'include' ? 'is-include' : 'is-exclude') : '';
+    const url = lookupIconUrl(name);
+    const iconHtml = url
+      ? `<img src="${url}" alt="${name}" onerror="this.style.display='none'"/>`
+      : `<div class="cell-icon-ph">${name.slice(0,2).toUpperCase()}</div>`;
+    return `<div class="picker-cell ${stateCls}" data-char="${name.replace(/"/g,'&quot;')}" title="${name} — left-click include, right-click exclude">${iconHtml}<div class="cell-name">${name}</div></div>`;
+  }).join('');
+
+  grid.querySelectorAll('.picker-cell').forEach(cell => {
+    cell.addEventListener('click', () => setCharFilterMode(cell.dataset.char, 'include'));
+    cell.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      setCharFilterMode(cell.dataset.char, 'exclude');
+    });
+  });
+}
+
+const pickerInput        = document.getElementById('charPickerInput');
+const pickerGridDropdown = document.getElementById('pickerGridDropdown');
+
+pickerInput.addEventListener('focus', () => {
+  pickerGridDropdown.classList.add('open');
+  renderPickerGrid(pickerInput.value.trim());
+});
+pickerInput.addEventListener('input', debounce(() => {
+  renderPickerGrid(pickerInput.value.trim());
+}, 120));
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.picker-search-wrap')) {
+    pickerGridDropdown.classList.remove('open');
+  }
+});
+
+document.getElementById('pickerClearAll').addEventListener('click', () => {
+  charFilters.clear();
+  renderChips();
+  renderPickerGrid(pickerInput.value.trim());
+  recompute();
+});
+
+renderChips();
 
 document.querySelectorAll('th[data-col]').forEach(th => {
   th.addEventListener('click', () => {
@@ -1123,79 +1294,62 @@ document.querySelectorAll('th[data-col]').forEach(th => {
     document.querySelectorAll('th').forEach(t => t.classList.remove('sorted','asc'));
     th.classList.add('sorted');
     if (sortAsc) th.classList.add('asc');
+    document.querySelector('.table-scroll').scrollTop = 0;
     recompute();
   });
 });
 
-// ---- Ambient particle network (background atmosphere, not interactive) ----
+// ── Particle background ──────────────────────────────────────────────
 (function setupParticles() {
   const canvas = document.getElementById('particleCanvas');
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext('2d');
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const COLORS = ['56,189,248', '45,212,191', '167,139,250', '251,191,36'];
-  const LINK_DIST = 140;
-  let particles = [], w = 0, h = 0, dpr = 1, raf = null, running = false;
-
-  function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = window.innerWidth; h = window.innerHeight;
-    canvas.width = w * dpr; canvas.height = h * dpr;
-    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = Math.max(20, Math.min(70, Math.floor((w * h) / 26000)));
-    particles = Array.from({ length: count }, () => ({
-      x: Math.random() * w, y: Math.random() * h,
-      vx: (Math.random() - 0.5) * 0.16, vy: (Math.random() - 0.5) * 0.16,
-      r: Math.random() * 1.3 + 0.6,
-      c: COLORS[Math.floor(Math.random() * COLORS.length)],
-    }));
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { resize(); paint(true); return; }
+  const PALETTE = ['56,189,248','45,212,191','167,139,250','251,191,36'];
+  const LINK    = 105;
+  let w, h, dpr, motes = [], raf, running = false, t = 0;
+  function mkMote(fromBottom) {
+    return { x:Math.random()*w, y:fromBottom?h+8:Math.random()*h,
+      vx:(Math.random()-.5)*.18, vy:-(Math.random()*.22+.06),
+      r:Math.random()*1.5+.55, tp:Math.random()*Math.PI*2,
+      ts:Math.random()*.016+.005, sw:Math.random()*.4+.12,
+      sp:Math.random()*Math.PI*2, c:PALETTE[Math.floor(Math.random()*PALETTE.length)] };
   }
-
-  function frame() {
-    ctx.clearRect(0, 0, w, h);
-    for (const p of particles) {
-      p.x += p.vx; p.y += p.vy;
-      if (p.x <= 0 || p.x >= w) p.vx *= -1;
-      if (p.y <= 0 || p.y >= h) p.vy *= -1;
-    }
-    for (let i = 0; i < particles.length; i++) {
-      const a = particles[i];
-      for (let j = i + 1; j < particles.length; j++) {
-        const b = particles[j];
-        const dx = a.x - b.x, dy = a.y - b.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < LINK_DIST) {
-          ctx.strokeStyle = `rgba(${a.c},${(1 - dist / LINK_DIST) * 0.16})`;
-          ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        }
+  function resize() {
+    dpr=Math.min(devicePixelRatio||1,2);
+    w=innerWidth; h=innerHeight;
+    canvas.width=w*dpr; canvas.height=h*dpr;
+    canvas.style.cssText=`position:fixed;inset:0;width:${w}px;height:${h}px;`;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const n=Math.max(22,Math.min(55,Math.floor(w*h/34000)));
+    motes=Array.from({length:n},()=>mkMote(false));
+  }
+  function paint(once) {
+    t++;
+    ctx.clearRect(0,0,w,h);
+    for(let i=0;i<motes.length;i++){
+      const a=motes[i];
+      if(!once){a.x+=a.vx;a.y+=a.vy;a.x+=Math.sin(t*.01+a.sp)*a.sw*.05;if(a.y<-10)Object.assign(a,mkMote(true));}
+      for(let j=i+1;j<motes.length;j++){
+        const b=motes[j],dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);
+        if(d<LINK){ctx.strokeStyle=`rgba(${a.c},${(1-d/LINK)*.09})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
       }
     }
-    for (const p of particles) {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${p.c},0.6)`;
-      ctx.fill();
-    }
-    if (running) raf = requestAnimationFrame(frame);
+    motes.forEach(m=>{
+      const al=Math.max(.06,.28+Math.sin(t*m.ts+m.tp)*.22);
+      const gr=ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,m.r*5);
+      gr.addColorStop(0,`rgba(${m.c},${al*.5})`);gr.addColorStop(1,`rgba(${m.c},0)`);
+      ctx.fillStyle=gr;ctx.beginPath();ctx.arc(m.x,m.y,m.r*5,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=`rgba(${m.c},${Math.min(.85,al+.18)})`;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,Math.PI*2);ctx.fill();
+    });
+    if(running) raf=requestAnimationFrame(()=>paint(false));
   }
-
-  function start() { if (!running) { running = true; raf = requestAnimationFrame(frame); } }
-  function stop()  { running = false; if (raf) cancelAnimationFrame(raf); raf = null; }
-
-  resize();
-  if (reduceMotion) { frame(); } // single static frame, no loop
-  else start();
-
-  window.addEventListener('resize', debounce(resize, 200));
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop();
-    else if (!reduceMotion) start();
-  });
+  function start(){if(!running){running=true;raf=requestAnimationFrame(()=>paint(false));}}
+  function stop(){running=false;if(raf)cancelAnimationFrame(raf);}
+  resize();start();
+  let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(resize,200);});
+  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
 })();
-
 
 // ---- Data loading / version switching ----
 
@@ -1203,16 +1357,25 @@ function prepareData(savedState) {
   RAW_DATA.forEach(r => {
     r.dim_key       = r[DIM_FIELD];
     r.eid_range_key = `${r.at_eidolon_level}_${r.up_to_eidolon_level}`;
-    // Normalise _pct_pct column names → clean keys
-    for (let e = 0; e <= 6; e++) {
-      const raw = r[`Eidolon_${e}_pct_pct`];
-      r[`Eidolon_${e}_pct`] = (raw == null || isNaN(raw)) ? null : raw;
-    }
-    r._charLower = (r.Character + ' ' + (r.path||'') + ' ' + (r.element||'') + ' ' + (r.role||'')).toLowerCase();
-    r._iconHtml  = buildIconHtml(r.Character);
+    r.Sustain       = r['Sustain?'] ?? r['Sustain'] ?? false;
+    const members   = parseMembers(r.Team);
+    r._members      = members;
+    r._membersLower = members.map(m => m.toLowerCase());
+    r._iconsHtml    = members.map(iconEl).join('');
+    r._teamLower    = r.Team.toLowerCase();
   });
 
   MAX_RATE = Math.max(...RAW_DATA.map(r => r.Appearance_Rate_pct));
+  ALL_CHAR_NAMES = [...new Set(RAW_DATA.flatMap(r => r._members))].sort();
+
+  TOKEN_INDEX = new Map();
+  RAW_DATA.forEach((r, i) => {
+    const tokens = r._teamLower.split(/[\s\(\),\/\+•&]+/).filter(t => t.length >= 2);
+    new Set(tokens).forEach(tok => {
+      if (!TOKEN_INDEX.has(tok)) TOKEN_INDEX.set(tok, []);
+      TOKEN_INDEX.get(tok).push(i);
+    });
+  });
 
   // Defaults for a fresh page load: E0–E6 only + individual nodes (N1/N2/N3),
   // with N0 ("All Nodes / Both Halves" catch-all) off.
@@ -1225,6 +1388,10 @@ function prepareData(savedState) {
 
   activeDims   = new Set(defaultDims);
   activeRanges = new Set(defaultRanges);
+  showSustain   = true;
+  showNoSustain = true;
+  charFilters.clear();
+  openNodeKey = null;
   searchTerm = '';
   sortCol    = 'Appearance_Rate_pct';
   sortAsc    = false;
@@ -1242,32 +1409,53 @@ function prepareData(savedState) {
       activeRanges = new Set(savedState.ranges.filter(k => validRanges.has(k)));
       if (activeRanges.size === 0) activeRanges = new Set(defaultRanges);
     }
+    if (typeof savedState.sustain === 'boolean')   showSustain   = savedState.sustain;
+    if (typeof savedState.noSustain === 'boolean') showNoSustain = savedState.noSustain;
     if (typeof savedState.search === 'string') {
       searchInputEl.value = savedState.search;
       searchTerm = savedState.search.trim().toLowerCase();
     }
     if (savedState.sortCol && RAW_DATA[0] && (savedState.sortCol in RAW_DATA[0] || savedState.sortCol === 'Rank')) sortCol = savedState.sortCol;
     if (typeof savedState.sortAsc === 'boolean') sortAsc = savedState.sortAsc;
+    if (Array.isArray(savedState.charFilters)) {
+      savedState.charFilters.forEach(f => {
+        if (f && f.name && ALL_CHAR_NAMES.some(n => n.toLowerCase() === f.name.toLowerCase())) {
+          charFilters.set(f.name.toLowerCase(), {
+            name: f.name,
+            mode: f.mode === 'exclude' ? 'exclude' : 'include',
+            nodes: Array.isArray(f.nodes) && f.nodes.length ? new Set(f.nodes) : null,
+          });
+        }
+      });
+    }
   }
 
   document.querySelectorAll('#dimFilters .btn-toggle').forEach(btn =>
     btn.classList.toggle('active', activeDims.has(parseInt(btn.dataset.dim))));
   document.querySelectorAll('#eidFilters .btn-toggle').forEach(btn =>
     btn.classList.toggle('active', activeRanges.has(`${btn.dataset.at}_${btn.dataset.upto}`)));
+  document.getElementById('btnSustainOn')?.classList.toggle('active', showSustain);
+  document.getElementById('btnSustainOff')?.classList.toggle('active', showNoSustain);
   document.querySelectorAll('th').forEach(t => t.classList.remove('sorted','asc'));
   const sortedTh = document.querySelector(`th[data-col="${sortCol}"]`);
   if (sortedTh) { sortedTh.classList.add('sorted'); if (sortAsc) sortedTh.classList.add('asc'); }
+
+  renderChips();
+  renderPickerGrid('');
 }
 
 // Snapshot the current UI state so it can be carried over to the newly
-// loaded version's dataset (filters only — no character picker on this page).
+// loaded version's dataset (filters + selected characters).
 function captureState() {
   return {
-    dims:    [...activeDims],
-    ranges:  [...activeRanges],
-    search:  document.getElementById('searchInput')?.value || '',
-    sortCol: sortCol,
-    sortAsc: sortAsc,
+    dims:        [...activeDims],
+    ranges:      [...activeRanges],
+    sustain:     showSustain,
+    noSustain:   showNoSustain,
+    search:      document.getElementById('searchInput')?.value || '',
+    sortCol:     sortCol,
+    sortAsc:     sortAsc,
+    charFilters: [...charFilters.values()].map(f => ({ name: f.name, mode: f.mode, nodes: f.nodes ? [...f.nodes] : null })),
   };
 }
 
@@ -1290,7 +1478,8 @@ async function loadDataset(filename) {
   RAW_DATA = JSON.parse(new TextDecoder().decode(decompressed));
   prepareData(HAS_LOADED ? captureState() : null); // first load → defaults; version switch → carry over state
   HAS_LOADED = true;
-  await PrevDiff.onLoaded(filename); // re-fetch/annotate the previous version if the diff is switched on
+  const ts = document.querySelector('.table-scroll');
+  if (ts) ts.scrollTop = 0;
   recompute();
 }
 
@@ -1301,13 +1490,13 @@ function updateHeaderVersion(label) {
 
 async function initializeApp() {
     try {
-        await loadDataset("anomaly_4_6_4_characters_data.json.br");
+        await loadDataset("apoc_4_6_4_teams_data.json.br");
     } catch (err) {
         console.error('Data load error:', err);
         const info = document.getElementById('resultsInfo');
         if (info) info.textContent = '⚠️ Failed to load data. Check console.';
         const tbody = document.getElementById('tableBody');
-        if (tbody) tbody.innerHTML = `<tr><td colspan="${COL_COUNT}"><div class="empty-state"><div class="icon">⚠️</div><p>Failed to load data. Please refresh or check the network.</p></div></td></tr>`;
+        if (tbody) tbody.innerHTML = `<tr><td colspan="18"><div class="empty-state"><div class="icon">⚠️</div><p>Failed to load data. Please refresh or check the network.</p></div></td></tr>`;
     }
 }
 
@@ -1701,8 +1890,8 @@ const ColumnFilter = (() => {
   // MOC & Anomaly are cycle-based (fewer cycles = better) — bars sort
   // highest → lowest so the best (minimum) value sits on the right.
   // Apoc & Pure Fiction are point-based — bars sort lowest → highest.
-  const DIST_DESCENDING = true;
-  const DIST_UNIT = 'Cycles';
+  const DIST_DESCENDING = false;
+  const DIST_UNIT = 'Points';
   // Point modes (Apoc/PF) arrive pre-binned into fixed-width buckets, so
   // their axis labels read as ranges ("0 - 50", "50 - 100", …) — including
   // the top bin, which reads as a range too (e.g. "3950 - 4000") by
@@ -1731,7 +1920,7 @@ const ColumnFilter = (() => {
   //    ICONS/lookupIconUrl the host page may already declare in its own
   //    top-level script. Falls back to empty/no-op if the host page didn't
   //    wire icons_json/path_prefix into this template's context. ──
-  const ICONS = {"The Herta": "assets/icons/the_herta.webp", "Lightning Trailblazer": "assets/icons/lightning_trailblazer.webp", "Ice Trailblazer": "assets/icons/ice_trailblazer.webp", "Imaginary Trailblazer": "assets/icons/imaginary_trailblazer.webp", "Physical Trailblazer": "assets/icons/physical_trailblazer.webp", "Fire Trailblazer": "assets/icons/fire_trailblazer.webp", "Hyacine": "assets/icons/hyacine.webp", "Phainon": "assets/icons/phainon.webp", "Castorice": "assets/icons/castorice.webp", "Cipher": "assets/icons/cipher.webp", "Anaxa": "assets/icons/anaxa.webp", "Mydei": "assets/icons/mydei.webp", "Tribbie": "assets/icons/tribbie.webp", "Hysilens": "assets/icons/hysilens.webp", "The Dahlia": "assets/icons/the_dahlia.webp", "Ruan Mei": "assets/icons/ruan_mei.webp", "Sunday": "assets/icons/sunday.webp", "Robin": "assets/icons/robin.webp", "Acheron": "assets/icons/acheron.webp", "Black Swan": "assets/icons/black_swan.webp", "Sparkle": "assets/icons/sparkle.webp", "Aglaea": "assets/icons/aglaea.webp", "Boothill": "assets/icons/boothill.webp", "Jade": "assets/icons/jade.webp", "Firefly": "assets/icons/firefly.webp", "Rappa": "assets/icons/rappa.webp", "Jingliu": "assets/icons/jingliu.webp", "Yunli": "assets/icons/yunli.webp", "Kafka": "assets/icons/kafka.webp", "Dan Heng • Permansor Terrae": "assets/icons/dan_heng_permansor_terrae.webp", "Cerydra": "assets/icons/cerydra.webp", "Guinaifen": "assets/icons/guinaifen.webp", "Feixiao": "assets/icons/feixiao.webp", "Dr. Ratio": "assets/icons/dr_ratio.webp", "Aventurine": "assets/icons/aventurine.webp", "Fu Xuan": "assets/icons/fu_xuan.webp", "Luocha": "assets/icons/luocha.webp", "Topaz & Numby": "assets/icons/topaz_numby.webp", "Seele": "assets/icons/seele.webp", "Bronya": "assets/icons/bronya.webp", "Silver Wolf": "assets/icons/silver_wolf.webp", "Jing Yuan": "assets/icons/jing_yuan.webp", "Gepard": "assets/icons/gepard.webp", "Yanqing": "assets/icons/yanqing.webp", "Cyrene": "assets/icons/cyrene.webp", "Evernight": "assets/icons/evernight.webp", "Huohuo": "assets/icons/huohuo.webp", "Blade": "assets/icons/blade.webp", "Dan Heng • Imbibitor Lunae": "assets/icons/dan_heng_imbibitor_lunae.webp", "Argenti": "assets/icons/argenti.webp", "Lingsha": "assets/icons/lingsha.webp", "Fugue": "assets/icons/fugue.webp", "Clara": "assets/icons/clara.webp", "Dan Heng": "assets/icons/dan_heng.webp", "Sparxie": "assets/icons/sparxie.webp", "Himeko": "assets/icons/himeko.webp", "Jiaoqiu": "assets/icons/jiaoqiu.webp", "Sampo": "assets/icons/sampo.webp", "Luka": "assets/icons/luka.webp", "Imaginary March 7th": "assets/icons/imaginary_march_7th.webp", "Tingyun": "assets/icons/tingyun.webp", "Xueyi": "assets/icons/xueyi.webp", "Welt": "assets/icons/welt.webp", "Bailu": "assets/icons/bailu.webp", "Herta": "assets/icons/herta.webp", "Pela": "assets/icons/pela.webp", "Yukong": "assets/icons/yukong.webp", "Asta": "assets/icons/asta.webp", "Hook": "assets/icons/hook.webp", "Gallagher": "assets/icons/gallagher.webp", "Saber": "assets/icons/saber.webp", "Archer": "assets/icons/archer.webp", "Yao Guang": "assets/icons/yao_guang.webp", "Ashveil": "assets/icons/ashveil.webp", "Qingque": "assets/icons/qingque.webp", "Lynx": "assets/icons/lynx.webp", "Silver Wolf LV.999": "assets/icons/silver_wolf_lv999.webp", "Natasha": "assets/icons/natasha.webp", "Evanescia": "assets/icons/evanescia.webp", "Arlan": "assets/icons/arlan.webp", "Serval": "assets/icons/serval.webp", "Moze": "assets/icons/moze.webp", "Misha": "assets/icons/misha.webp", "Sushang": "assets/icons/sushang.webp", "Hanya": "assets/icons/hanya.webp", "Mortenax Blade": "assets/icons/mortenax_blade.webp", "Ice March 7th": "assets/icons/ice_march_7th.webp", "Himeko • Nova": "assets/icons/himeko_nova.webp", "Rin Tohsaka": "assets/icons/rin_tohsaka.webp", "Gilgamesh": "assets/icons/gilgamesh.webp", "Robin • Summeretto": "assets/icons/robin_summeretto.webp", "Aventurine • Waveflair": "assets/icons/aventurine_waveflair.webp", "Pearl": "assets/icons/pearl.webp"};
+  const ICONS = {"The Herta": "assets/icons/the_herta.webp", "Lightning Trailblazer": "assets/icons/lightning_trailblazer.webp", "Ice Trailblazer": "assets/icons/ice_trailblazer.webp", "Imaginary Trailblazer": "assets/icons/imaginary_trailblazer.webp", "Physical Trailblazer": "assets/icons/physical_trailblazer.webp", "Fire Trailblazer": "assets/icons/fire_trailblazer.webp", "Hyacine": "assets/icons/hyacine.webp", "Phainon": "assets/icons/phainon.webp", "Castorice": "assets/icons/castorice.webp", "Cipher": "assets/icons/cipher.webp", "Anaxa": "assets/icons/anaxa.webp", "Mydei": "assets/icons/mydei.webp", "Tribbie": "assets/icons/tribbie.webp", "Hysilens": "assets/icons/hysilens.webp", "The Dahlia": "assets/icons/the_dahlia.webp", "Ruan Mei": "assets/icons/ruan_mei.webp", "Sunday": "assets/icons/sunday.webp", "Robin": "assets/icons/robin.webp", "Acheron": "assets/icons/acheron.webp", "Black Swan": "assets/icons/black_swan.webp", "Sparkle": "assets/icons/sparkle.webp", "Aglaea": "assets/icons/aglaea.webp", "Boothill": "assets/icons/boothill.webp", "Jade": "assets/icons/jade.webp", "Firefly": "assets/icons/firefly.webp", "Rappa": "assets/icons/rappa.webp", "Jingliu": "assets/icons/jingliu.webp", "Yunli": "assets/icons/yunli.webp", "Kafka": "assets/icons/kafka.webp", "Dan Heng • Permansor Terrae": "assets/icons/dan_heng_permansor_terrae.webp", "Cerydra": "assets/icons/cerydra.webp", "Guinaifen": "assets/icons/guinaifen.webp", "Feixiao": "assets/icons/feixiao.webp", "Dr. Ratio": "assets/icons/dr_ratio.webp", "Aventurine": "assets/icons/aventurine.webp", "Fu Xuan": "assets/icons/fu_xuan.webp", "Luocha": "assets/icons/luocha.webp", "Topaz & Numby": "assets/icons/topaz_numby.webp", "Seele": "assets/icons/seele.webp", "Bronya": "assets/icons/bronya.webp", "Silver Wolf": "assets/icons/silver_wolf.webp", "Jing Yuan": "assets/icons/jing_yuan.webp", "Gepard": "assets/icons/gepard.webp", "Yanqing": "assets/icons/yanqing.webp", "Cyrene": "assets/icons/cyrene.webp", "Evernight": "assets/icons/evernight.webp", "Huohuo": "assets/icons/huohuo.webp", "Blade": "assets/icons/blade.webp", "Dan Heng • Imbibitor Lunae": "assets/icons/dan_heng_imbibitor_lunae.webp", "Argenti": "assets/icons/argenti.webp", "Lingsha": "assets/icons/lingsha.webp", "Fugue": "assets/icons/fugue.webp", "Clara": "assets/icons/clara.webp", "Dan Heng": "assets/icons/dan_heng.webp", "Sparxie": "assets/icons/sparxie.webp", "Himeko": "assets/icons/himeko.webp", "Jiaoqiu": "assets/icons/jiaoqiu.webp", "Sampo": "assets/icons/sampo.webp", "Luka": "assets/icons/luka.webp", "Imaginary March 7th": "assets/icons/imaginary_march_7th.webp", "Tingyun": "assets/icons/tingyun.webp", "Xueyi": "assets/icons/xueyi.webp", "Welt": "assets/icons/welt.webp", "Bailu": "assets/icons/bailu.webp", "Herta": "assets/icons/herta.webp", "Pela": "assets/icons/pela.webp", "Yukong": "assets/icons/yukong.webp", "Asta": "assets/icons/asta.webp", "Hook": "assets/icons/hook.webp", "Gallagher": "assets/icons/gallagher.webp", "Saber": "assets/icons/saber.webp", "Archer": "assets/icons/archer.webp", "Yao Guang": "assets/icons/yao_guang.webp", "Ashveil": "assets/icons/ashveil.webp", "Qingque": "assets/icons/qingque.webp", "Lynx": "assets/icons/lynx.webp", "Silver Wolf LV.999": "assets/icons/silver_wolf_lv999.webp", "Natasha": "assets/icons/natasha.webp", "Evanescia": "assets/icons/evanescia.webp", "Arlan": "assets/icons/arlan.webp", "Serval": "assets/icons/serval.webp", "Moze": "assets/icons/moze.webp", "Misha": "assets/icons/misha.webp", "Sushang": "assets/icons/sushang.webp", "Hanya": "assets/icons/hanya.webp", "Mortenax Blade": "assets/icons/mortenax_blade.webp", "Ice March 7th": "assets/icons/ice_march_7th.webp", "Himeko • Nova": "assets/icons/himeko_nova.webp", "Rin Tohsaka": "assets/icons/rin_tohsaka.webp", "Gilgamesh": "assets/icons/gilgamesh.webp", "Robin • Summeretto": "assets/icons/robin_summeretto.webp", "Aventurine • Waveflair": "assets/icons/aventurine_waveflair.webp", "Pearl": "assets/icons/pearl.webp", "Aeon ★ Aha": "assets/icons/aeon_aha.webp"};
   const ICON_PATH_PREFIX = "../";
 
   function lookupIconUrl(name) {
@@ -2108,484 +2297,7 @@ const ColumnFilter = (() => {
 })();
 </script>
 <script>
-// ── Light-cone drill-down ────────────────────────────────────────────────
-// Adds a ">" expander to every character row. Expanding it opens a fixed-
-// height panel directly under the row listing every light cone that
-// character was run with, using the nested `Lightcones_right` column
-// (STRUCT[] per character_stats row). Each entry carries:
-//   name, count (samples), Total_Sustains, Total_Full_Clears,
-//   Total_Samples_without_nulls (same value on every entry of one list),
-//   "Appearance Rate (%)", "Appearance Rate (%) (Without Nulls)",
-//   Sustain_Percentage, Full_Clear_Rate, Min/25th/Median/75th/Average/Max/
-//   Std Dev Scores, and its own "Scores Distributions" (STRUCT(Scores,count)[]).
-//
-// The "Info_not_found" entry is the left-join bucket for samples whose light
-// cone is unknown. It is kept and shown (muted), but always sinks to the
-// bottom regardless of the active sort, and has no "Without Nulls" rate.
-//
-// Score distributions are NOT drawn here — the Dist button hands the entry to
-// the shared distribution modal (window.openDistribution), which sorts the
-// bins, labels the ranges and draws the histogram exactly as it does for the
-// main table's rows.
-//
-// Contract with the host page (character_stats_template.html.j2):
-//   • calls LC.toggleCellHtml / LC.panelRowHtml / LC.isOpen / LC.afterRender
-//   • provides rebuildRowOffsets(), renderViewport(), filteredData, COL_COUNT,
-//     DIM_LABEL, IS_LEGACY, eidLabel(), fmtPct/fmtNum/fmtInt, fullStarCls()
-const LC = (() => {
-  const PANEL_H = 380;               // keep in sync with .lc-panel height in _lightcones_style
-  const UNKNOWN = 'Info_not_found';
-
-  // id → struct key. `str` = string column, `nosort` = not sortable.
-  const COLS = [
-    { id: 'name', key: 'name',                                 label: 'Light Cone',        str: true, title: 'Light cone name' },
-    { id: 'count', key: 'count',                               label: 'Samples',           title: 'Samples of this character using this light cone' },
-    { id: 'ar',  key: 'Appearance Rate (%)',                   label: 'App. %',            title: 'Appearance rate over ALL of this character\u2019s samples (includes unknown light cones)' },
-    { id: 'arwn', key: 'Appearance Rate (%) (Without Nulls)',  label: 'App. % (no nulls)', title: 'Appearance rate over only the samples where the light cone is known (excludes Info_not_found)' },
-    { id: 'tswn', key: 'Total_Samples_without_nulls',          label: 'Samples (no nulls)', title: 'Total_Samples_without_nulls \u2014 samples where the light cone is known. Same value on every row of this list.' },
-    { id: 'sp',  key: 'Sustain_Percentage',                    label: 'Sustain %',         title: 'Share of these samples that ran a sustain' },
-    { id: 'fcr', key: 'Full_Clear_Rate',                       label: 'Full Star %',       title: 'Share of these samples that full-cleared' },
-    { id: 'tfc', key: 'Total_Full_Clears',                     label: 'FS N',              title: 'Number of full clears' },
-    { id: 'min', key: 'Min Scores',                            label: 'Min' },
-    { id: 'p25', key: '25th Percentile Scores',                label: 'P25' },
-    { id: 'med', key: 'Median Scores',                         label: 'Median' },
-    { id: 'p75', key: '75th Percentile Scores',                label: 'P75' },
-    { id: 'avg', key: 'Average Scores',                        label: 'Avg' },
-    { id: 'max', key: 'Max Scores',                            label: 'Max' },
-    { id: 'sd',  key: 'Std Dev Scores',                        label: '\u03c3' },
-  ];
-
-  const open       = new Set();   // row keys that are expanded
-  const scrollMemo = new Map();   // row key → { top, left } of the panel's inner scroll
-  let sortId  = 'count';
-  let sortAsc = false;
-
-  const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
-  const DIST_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>';
-
-  const esc = s => String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-
-  const rowKey = r => `${r.Character}|${r.dim_key}|${r.at_eidolon_level}|${r.up_to_eidolon_level}`;
-  const list   = r => (r && Array.isArray(r.Lightcones_right)) ? r.Lightcones_right : [];
-  const hasData = r => list(r).length > 0;
-  const isOpen  = r => hasData(r) && open.has(rowKey(r));
-  const colById = id => COLS.find(c => c.id === id) || COLS[1];
-
-  // ── Row decorations used by the host page's rowHTML() ──────────────────
-  function toggleCellHtml(r, fIdx) {
-    if (!hasData(r)) {
-      return `<td class="lc-toggle-cell"><button class="lc-toggle" type="button" disabled title="No light cone data for this row">${CHEV}</button></td>`;
-    }
-    const o = isOpen(r);
-    return `<td class="lc-toggle-cell"><button class="lc-toggle" type="button" data-fidx="${fIdx}" aria-expanded="${o}" title="${o ? 'Hide' : 'Show'} light cones (${list(r).length})">${CHEV}</button></td>`;
-  }
-
-  // ── Sorting: active column, Info_not_found always last, nulls last ─────
-  function sortedEntries(r) {
-    const col = colById(sortId);
-    const dir = sortAsc ? 1 : -1;
-    const arr = list(r).map((lc, i) => ({ lc, i }));
-    arr.sort((a, b) => {
-      const ua = a.lc.name === UNKNOWN, ub = b.lc.name === UNKNOWN;
-      if (ua !== ub) return ua ? 1 : -1;
-      const av = a.lc[col.key], bv = b.lc[col.key];
-      if (av == null && bv == null) return 0;
-      if (av == null) return 1;
-      if (bv == null) return -1;
-      const d = col.str ? String(av).localeCompare(String(bv)) : (av - bv);
-      return d !== 0 ? dir * d : ((b.lc.count || 0) - (a.lc.count || 0));
-    });
-    return arr;
-  }
-
-  // ── The expanded panel (a full-width <tr> placed under its parent row) ─
-  function panelRowHtml(r, fIdx) {
-    if (!isOpen(r)) return '';
-    const key     = rowKey(r);
-    const items   = sortedEntries(r);
-    const known   = items.filter(x => x.lc.name !== UNKNOWN);
-    const unknown = items.find(x => x.lc.name === UNKNOWN);
-    const tswn    = items.length ? items[0].lc.Total_Samples_without_nulls : null;
-    const maxRate = Math.max(1e-9, ...known.map(x => x.lc['Appearance Rate (%) (Without Nulls)'] || 0));
-
-    const ctx = IS_LEGACY ? `${DIM_LABEL} ${r.dim_key}`
-                          : `${eidLabel(r.at_eidolon_level, r.up_to_eidolon_level)} \u00b7 ${DIM_LABEL} ${r.dim_key}`;
-
-    const head = `<div class="lc-grid lc-head">` +
-      COLS.map(c => {
-        const cls = ['lc-cell', c.id === 'name' ? 'name' : '',
-                     c.id === sortId ? 'lc-sorted' + (sortAsc ? ' lc-asc' : '') : ''].filter(Boolean).join(' ');
-        return `<div class="${cls}" data-lccol="${c.id}" title="${esc(c.title || c.label)}">${c.label}</div>`;
-      }).join('') +
-      `<div class="lc-cell lc-nosort"></div></div>`;
-
-    const body = items.map(({ lc, i }) => {
-      const isUnk = lc.name === UNKNOWN;
-      const dist  = lc['Scores Distributions'];
-      const hasD  = Array.isArray(dist) && dist.length > 0;
-      const arwn  = lc['Appearance Rate (%) (Without Nulls)'];
-      const fcr   = lc.Full_Clear_Rate;
-      const nameTitle = isUnk
-        ? 'Info_not_found \u2014 samples where this character\u2019s light cone could not be determined (incomplete roster data)'
-        : lc.name;
-      const arwnCell = (isUnk || arwn == null) ? '\u2014'
-        : `<div class="lc-bar-wrap"><div class="lc-bar-bg"><div class="lc-bar-fill" style="width:${Math.min(100, (arwn / maxRate) * 100).toFixed(1)}%"></div></div><span>${fmtPct(arwn, 2)}</span></div>`;
-      return `<div class="lc-grid lc-item${isUnk ? ' lc-unknown' : ''}">` +
-        `<div class="lc-cell name" title="${esc(nameTitle)}">${esc(lc.name)}</div>` +
-        `<div class="lc-cell">${fmtInt(lc.count)}</div>` +
-        `<div class="lc-cell">${fmtPct(lc['Appearance Rate (%)'], 2)}</div>` +
-        `<div class="lc-cell">${arwnCell}</div>` +
-        `<div class="lc-cell">${fmtInt(lc.Total_Samples_without_nulls)}</div>` +
-        `<div class="lc-cell">${fmtPct(lc.Sustain_Percentage)}</div>` +
-        `<div class="lc-cell ${fcr == null ? '' : fullStarCls(fcr)}">${fmtPct(fcr)}</div>` +
-        `<div class="lc-cell">${fmtInt(lc.Total_Full_Clears)}</div>` +
-        `<div class="lc-cell">${fmtNum(lc['Min Scores'], 1)}</div>` +
-        `<div class="lc-cell">${fmtNum(lc['25th Percentile Scores'], 1)}</div>` +
-        `<div class="lc-cell med">${fmtNum(lc['Median Scores'], 1)}</div>` +
-        `<div class="lc-cell">${fmtNum(lc['75th Percentile Scores'], 1)}</div>` +
-        `<div class="lc-cell avg">${fmtNum(lc['Average Scores'], 2)}</div>` +
-        `<div class="lc-cell max">${fmtNum(lc['Max Scores'], 1)}</div>` +
-        `<div class="lc-cell sd">${fmtNum(lc['Std Dev Scores'], 2)}</div>` +
-        `<div class="lc-cell"><button class="lc-dist-btn${hasD ? '' : ' disabled'}" type="button" data-fidx="${fIdx}" data-li="${i}" title="View score distribution"${hasD ? '' : ' disabled'}>${DIST_ICON}Dist</button></div>` +
-        `</div>`;
-    }).join('');
-
-    const summary =
-      `<span class="lc-title">Light cones \u00b7 ${esc(r.Character)}</span>` +
-      `<span>${esc(ctx)}</span>` +
-      `<span><b>${known.length}</b> light cone${known.length === 1 ? '' : 's'}</span>` +
-      `<span><b>${fmtInt(tswn)}</b> samples with a known light cone</span>` +
-      (unknown ? `<span><b>${fmtInt(unknown.lc.count)}</b> unknown (${UNKNOWN})</span>` : '');
-
-    return `<tr class="lc-row" data-lckey="${esc(key)}"><td colspan="${COL_COUNT}">` +
-      `<div class="lc-panel" style="height:${PANEL_H}px">` +
-      `<div class="lc-panel-head">${summary}</div>` +
-      `<div class="lc-scroll" data-lckey="${esc(key)}">${head}${body}</div>` +
-      `</div></td></tr>`;
-  }
-
-  // ── Post-render: size panels to the visible table width (they are sticky,
-  //    so they stay in view while the wide table scrolls sideways) and
-  //    restore each panel's inner scroll, which a re-render would reset. ──
-  function afterRender(tbody) {
-    const ts = tbody.closest('.table-scroll');
-    const w  = ts ? Math.max(480, ts.clientWidth - 2) : 0;
-    tbody.querySelectorAll('.lc-panel').forEach(p => { if (w) p.style.width = w + 'px'; });
-    tbody.querySelectorAll('.lc-scroll').forEach(el => {
-      const m = scrollMemo.get(el.dataset.lckey);
-      if (m) { el.scrollTop = m.top; el.scrollLeft = m.left; }
-    });
-  }
-
-  // ── Interaction ────────────────────────────────────────────────────────
-  function revealPanel(key) {
-    requestAnimationFrame(() => {
-      for (const tr of document.querySelectorAll('#tableBody tr.lc-row')) {
-        if (tr.dataset.lckey === key) { tr.scrollIntoView({ block: 'nearest' }); break; }
-      }
-    });
-  }
-
-  function toggle(r) {
-    const key = rowKey(r);
-    const opening = !open.has(key);
-    if (opening) open.add(key); else { open.delete(key); scrollMemo.delete(key); }
-    rebuildRowOffsets();   // row heights changed → refresh the virtual scroller's offsets
-    renderViewport();
-    if (opening) revealPanel(key);
-  }
-
-  function openDistribution(r, lc) {
-    if (typeof window.openDistribution !== 'function') return;
-    const chip = (v, l) => `<div class="dist-meta-chip"><span class="v">${v}</span><div class="l">${l}</div></div>`;
-    const ctxChip = IS_LEGACY
-      ? chip(esc(r.dim_key), esc(DIM_LABEL))
-      : chip(eidLabel(r.at_eidolon_level, r.up_to_eidolon_level), `${esc(DIM_LABEL)} ${esc(r.dim_key)}`);
-    const meta = ctxChip + chip(fmtPct(lc.Sustain_Percentage), 'Sustain') + chip(fmtPct(lc.Full_Clear_Rate), 'Full Star');
-    // " + " in the label makes the modal show the character's icon on the tab.
-    window.openDistribution({ Scores_Distributions: lc['Scores Distributions'] }, `${r.Character} + ${lc.name}`, meta);
-  }
-
-  const tbodyEl = document.getElementById('tableBody');
-  if (tbodyEl) {
-    tbodyEl.addEventListener('click', (e) => {
-      const tg = e.target.closest('.lc-toggle');
-      if (tg) {
-        if (tg.disabled) return;
-        const r = filteredData[parseInt(tg.dataset.fidx, 10)];
-        if (r) toggle(r);
-        return;
-      }
-      const hd = e.target.closest('[data-lccol]');
-      if (hd) {
-        const id = hd.dataset.lccol;
-        if (sortId === id) sortAsc = !sortAsc;
-        else { sortId = id; sortAsc = !!colById(id).str; }
-        renderViewport();
-        return;
-      }
-      const db = e.target.closest('.lc-dist-btn');
-      if (db && !db.disabled) {
-        const r  = filteredData[parseInt(db.dataset.fidx, 10)];
-        const lc = r && list(r)[parseInt(db.dataset.li, 10)];
-        if (lc) openDistribution(r, lc);
-      }
-    });
-
-    // scroll doesn't bubble — capture it so each panel's position survives re-renders
-    tbodyEl.addEventListener('scroll', (e) => {
-      const el = e.target;
-      if (el && el.classList && el.classList.contains('lc-scroll')) {
-        scrollMemo.set(el.dataset.lckey, { top: el.scrollTop, left: el.scrollLeft });
-      }
-    }, true);
-  }
-
-  window.addEventListener('resize', () => { if (tbodyEl) afterRender(tbodyEl); });
-
-  return { PANEL_H, isOpen, hasData, toggleCellHtml, panelRowHtml, afterRender };
-})();
-</script>
-<script>
-// ── Previous-version difference (Prydwen-style ▲/▼ vs the earlier version) ──
-// Shared by the character templates. The page calls PrevDiff.configure(...)
-// once, then PrevDiff.onLoaded(filename) every time a dataset finishes
-// loading (first load AND version switches), and renders each metric through
-// PrevDiff.delta(row, metricKey, decimals) / PrevDiff.newBadge(row).
-//
-// Turning the "Show previous version difference" button on lazily fetches the
-// data of the next-older version from the same versions manifest the version
-// switcher uses, matches rows by a page-supplied key, and shows the change
-// next to every metric:
-//   green ▲/▼ = the metric improved, red ▲/▼ = it got worse,
-//   grey  ▲/▼ = a neutral metric (samples, sustain, σ, eidolon mix).
-// "Improved" for score metrics depends on the mode (lower is better in
-// MOC / Anomaly, higher in Apoc / Pure Fiction) — see META + cfg.lowerIsBetter.
-const PrevDiff = (() => {
-  // metric key -> how to colour a change:
-  //   'score' → better = lower in MOC/Anomaly, higher in Apoc/PF
-  //   1       → higher is better (usage, full-star rate)
-  //   0       → neutral (population size, sustain, spread, eidolon mix)
-  const META = {
-    Appearance_Rate_pct: 1, Full_Clear_Rate_pct: 1,
-    Min_Score: 'score', Percentile_25: 'score', Median_Score: 'score',
-    Percentile_75: 'score', Average_Score: 'score', Max_Score: 'score',
-    Samples: 0, Sustain_Samples: 0, Sustain_Percentage: 0, Total_Full_Clears: 0,
-    Std_Dev: 0, Eidolon_0_pct: 0, Eidolon_6_pct: 0,
-  };
-
-  let cfg = null;
-  let manifest = null;   // [{label, safe}] newest-first; [] if it could not be fetched
-  let curSafe = null;    // version currently shown, e.g. "4_5_1"
-  let prev = null;       // { label, safe, maps: { datasetName: Map | null } } | null
-  let wantOn = false;    // the user's toggle
-  let busy = false;
-  let failed = false;
-  let token = 0;         // cancels stale async work when the user toggles / switches version
-  const cache = new Map();
-
-  function safeFrom(filename) {
-    const m = String(filename).match(new RegExp('^' + cfg.prefix + '_(\\d+(?:_\\d+)*)_'));
-    return m ? m[1] : null;
-  }
-
-  async function loadManifest() {
-    if (manifest) return manifest;
-    try {
-      const res = await fetch(cfg.manifest);
-      manifest = res.ok ? await res.json() : [];
-    } catch (e) {
-      manifest = [];
-    }
-    if (!Array.isArray(manifest)) manifest = [];
-    return manifest;
-  }
-
-  function findPrev() {
-    if (!manifest || !curSafe) return null;
-    const i = manifest.findIndex(v => v.safe === curSafe);
-    return (i >= 0 && i + 1 < manifest.length) ? manifest[i + 1] : null;
-  }
-
-  async function fetchRows(filename) {
-    const res = await fetch(filename);
-    if (!res.ok) throw new Error('Failed to fetch ' + filename);
-    const buf = await res.arrayBuffer();
-    const brotli = await getBrotli();
-    return JSON.parse(new TextDecoder().decode(brotli.decompress(new Uint8Array(buf))));
-  }
-
-  // Keep only the metrics we diff — the old version's score distributions etc.
-  // would just sit in memory. Eidolon %s arrive as "<key>_pct" on raw rows.
-  function slim(row) {
-    const o = {};
-    for (const k in META) o[k] = row[k] != null ? row[k] : (row[k + '_pct'] != null ? row[k + '_pct'] : null);
-    return o;
-  }
-
-  async function loadPrev() {
-    const info = findPrev();
-    if (!info) return null;
-    if (cache.has(info.safe)) return cache.get(info.safe);
-    const maps = {};
-    let ok = 0;
-    await Promise.all(Object.entries(cfg.datasets).map(async ([name, ds]) => {
-      try {
-        const rows = await fetchRows(ds.filenameFor(info.safe));
-        const m = new Map();
-        for (const r of rows) m.set(ds.keyOf(r), slim(r));
-        maps[name] = m;
-        ok++;
-      } catch (e) {
-        console.warn('Previous-version dataset unavailable:', name, e);
-        maps[name] = null;
-      }
-    }));
-    if (!ok) throw new Error('No previous-version data could be loaded');
-    const result = { label: info.label, safe: info.safe, maps };
-    if (cache.size >= 2) cache.clear();
-    cache.set(info.safe, result);
-    return result;
-  }
-
-  function annotate() {
-    for (const [name, ds] of Object.entries(cfg.datasets)) {
-      const map = prev && prev.maps[name];
-      for (const r of (ds.rows() || [])) {
-        r._pdOk   = !!map;
-        r._prev   = map ? (map.get(ds.keyOf(r)) || null) : null;
-      }
-    }
-  }
-
-  function syncUi() {
-    const btn    = document.getElementById('prevDiffBtn');
-    const legend = document.getElementById('prevDiffLegend');
-    const noPrev = !!manifest && !findPrev();
-    const active = wantOn && !!prev && !busy;
-    if (btn) {
-      btn.disabled = busy || noPrev;
-      btn.classList.toggle('active', wantOn && !noPrev);
-      btn.setAttribute('aria-pressed', String(active));
-      btn.textContent = busy ? 'Loading previous version…'
-        : noPrev ? 'No earlier version to compare'
-        : failed ? 'Couldn\u2019t load previous version — retry'
-        : wantOn ? 'Hide previous version difference'
-        : 'Show previous version difference';
-    }
-    if (legend) {
-      if (active) {
-        legend.hidden = false;
-        legend.innerHTML =
-          `<span>vs <b>${prev.label}</b></span>` +
-          `<span><span class="pd-delta pd-good">▲▼</span> improved</span>` +
-          `<span><span class="pd-delta pd-bad">▲▼</span> worse</span>` +
-          `<span><span class="pd-delta pd-neutral">▲▼</span> neutral (samples, sustain, σ, eidolon mix)</span>` +
-          `<span>scores: ${cfg.lowerIsBetter ? 'lower' : 'higher'} is better</span>` +
-          `<span><span class="pd-new">NEW</span> not in ${prev.label}</span>`;
-      } else {
-        legend.hidden = true;
-      }
-    }
-  }
-
-  async function ensure() {
-    if (!wantOn) { syncUi(); return; }
-    const tok = ++token;
-    busy = true; syncUi();
-    try {
-      await loadManifest();
-      const p = await loadPrev();
-      if (tok !== token) return;
-      prev = p;
-      annotate();
-      failed = false;
-    } catch (err) {
-      if (tok !== token) return;
-      console.warn('Previous-version load failed:', err);
-      prev = null; wantOn = false; failed = true;
-    }
-    busy = false;
-    syncUi();
-  }
-
-  async function toggle() {
-    if (busy) return;
-    if (wantOn) {
-      wantOn = false; token++;
-      syncUi();
-      cfg.onChange();
-      return;
-    }
-    wantOn = true; failed = false;
-    await ensure();
-    cfg.onChange();
-  }
-
-  // Call after every dataset (re)load. Rows are fresh objects at this point,
-  // so if the diff is on we re-fetch/annotate against the new version's predecessor.
-  async function onLoaded(filename) {
-    try {
-      curSafe = safeFrom(filename);
-      prev = null;
-      await loadManifest();
-      if (wantOn) await ensure(); else syncUi();
-    } catch (err) {
-      // never let the comparison feature break the page's own data load
-      console.warn('PrevDiff.onLoaded failed:', err);
-    }
-  }
-
-  function delta(r, key, dec) {
-    if (!wantOn || !prev || !r._prev) return '';
-    const cur = r[key], old = r._prev[key];
-    if (cur == null || old == null || isNaN(cur) || isNaN(old)) return '';
-    const fmtAbs = v => dec === 0 ? Math.abs(v).toLocaleString() : Math.abs(v).toFixed(dec);
-    const oldTxt = dec === 0 ? old.toLocaleString() : old.toFixed(dec);
-    const tip    = `vs ${prev.label}: ${oldTxt}`;
-    const shown  = Number((cur - old).toFixed(dec));
-    if (shown === 0) return `<span class="pd-delta pd-flat" title="${tip} (unchanged)">=</span>`;
-    const up   = shown > 0;
-    const kind = META[key];
-    let cls = 'pd-neutral';
-    if (kind) {
-      const sign = kind === 'score' ? (cfg.lowerIsBetter ? -1 : 1) : kind;
-      cls = (up ? sign > 0 : sign < 0) ? 'pd-good' : 'pd-bad';
-    }
-    return `<span class="pd-delta ${cls}" title="${tip}">${up ? '▲' : '▼'}${fmtAbs(shown)}</span>`;
-  }
-
-  function newBadge(r) {
-    if (!wantOn || !prev || !r._pdOk || r._prev) return '';
-    return `<span class="pd-new" title="No matching row in ${prev.label}">NEW</span>`;
-  }
-
-  function configure(c) {
-    cfg = c;
-    const btn = document.getElementById('prevDiffBtn');
-    if (btn) btn.addEventListener('click', toggle);
-  }
-
-  return { configure, onLoaded, delta, newBadge };
-})();
-</script>
-<script>
 ColumnFilter.attach('#mainTable', () => RAW_DATA, recompute);
-PrevDiff.configure({
-  prefix: 'anomaly',
-  manifest: 'anomaly_characters_versions.json',
-  lowerIsBetter: /^(moc|anomaly)/i.test('Anomaly'),
-  onChange: renderViewport,
-  datasets: {
-    main: {
-      rows: () => RAW_DATA,
-      filenameFor: safe => `anomaly_${safe}_characters_data.json.br`,
-      keyOf: r => `${r.Character}|${r[DIM_FIELD]}|${r.at_eidolon_level}|${r.up_to_eidolon_level}`,
-    },
-  },
-});
 initializeApp();
 </script>
 <script>
@@ -2593,8 +2305,8 @@ initializeApp();
 // Requires the page to define: async function loadDataset(filename) {...}
 // Optionally defines: function updateHeaderVersion(label) {...}
 (function() {
-  const VS_FILE_PREFIX   = 'anomaly';
-  const VS_PAGE_SUFFIX   = 'characters';
+  const VS_FILE_PREFIX   = 'apoc';
+  const VS_PAGE_SUFFIX   = 'teams';
   const VS_CURRENT_SAFE  = '4_6_4';
   const VS_CURRENT_LABEL = '4.6.4';
   const VS_MANIFEST      = `${VS_FILE_PREFIX}_${VS_PAGE_SUFFIX}_versions.json`;

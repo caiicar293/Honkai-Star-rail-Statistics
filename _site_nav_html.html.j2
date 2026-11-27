@@ -1,9 +1,10 @@
 {# ── Shared site navigation (hidden by default) ─────────────────────────────
    Included on every page. Links are relative to `path_prefix` ("../" for
    sub-pages, "./" for the root hub). The optional "This mode" group only
-   renders on the generated mode pages, where file_prefix + safe_version are
-   in the template context; sibling pages live in the same directory, so those
-   links need no prefix. #}
+   renders on the generated mode pages, where file_prefix is in the template
+   context; sibling pages live in the same directory and have no version in
+   their names (a new version overwrites them), so those links need no prefix
+   and no safe_version. #}
 {% set NAV = path_prefix | default('../') %}
 <div class="site-nav" id="siteNav">
   <button class="site-nav-fab" id="siteNavBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Open site navigation — Home and other pages">
@@ -33,13 +34,13 @@
 {% if file_prefix is defined and safe_version is defined %}
     <div class="site-nav-group">
       <div class="site-nav-group-label">{{ mode_label | default(version | default('This mode')) }}</div>
-      <a class="site-nav-link" href="{{ file_prefix }}_{{ safe_version }}_characters.html">Characters</a>
-      <a class="site-nav-link" href="{{ file_prefix }}_{{ safe_version }}_archetypes.html">Archetypes</a>
-      <a class="site-nav-link" href="{{ file_prefix }}_{{ safe_version }}_teams.html">Teams</a>
-      <a class="site-nav-link" href="{{ file_prefix }}_{{ safe_version }}_duos.html">Duos</a>
-      <a class="site-nav-link" href="{{ file_prefix }}_{{ safe_version }}_by_cost_teams.html">By-Cost Teams</a>
-      <a class="site-nav-link" href="{{ file_prefix }}_{{ safe_version }}_by_cost_archetypes.html">By-Cost Archetypes</a>
-      <a class="site-nav-link" href="{{ file_prefix }}_{{ safe_version }}_by_cost_characters.html">By-Cost Characters</a>
+      <a class="site-nav-link" href="{{ file_prefix }}_characters.html">Characters</a>
+      <a class="site-nav-link" href="{{ file_prefix }}_archetypes.html">Archetypes</a>
+      <a class="site-nav-link" href="{{ file_prefix }}_teams.html">Teams</a>
+      <a class="site-nav-link" href="{{ file_prefix }}_duos.html">Duos</a>
+      <a class="site-nav-link" href="{{ file_prefix }}_by_cost_teams.html">By-Cost Teams</a>
+      <a class="site-nav-link" href="{{ file_prefix }}_by_cost_archetypes.html">By-Cost Archetypes</a>
+      <a class="site-nav-link" href="{{ file_prefix }}_by_cost_characters.html">By-Cost Characters</a>
     </div>
 {% endif %}
   </div>

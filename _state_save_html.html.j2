@@ -1,0 +1,12 @@
+{# ── Shared "restore defaults" control ───────────────────────────────────────
+   Paired with _state_save_script.html.j2 (behavior) and
+   _state_save_style.html.j2 (styles). The script wipes this page's saved
+   localStorage state and reloads, so the page comes back exactly as the
+   generator rendered it. #}
+<div class="state-save" id="stateSave">
+  <button class="state-reset-btn" id="stateResetBtn" type="button"
+          title="Clear this page’s saved filters, search and settings, then reload with the defaults">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    <span class="state-reset-label">Restore defaults</span>
+  </button>
+</div>

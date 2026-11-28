@@ -576,6 +576,30 @@
   .site-nav-link:hover { background: rgba(56,189,248,0.09); color: var(--sn-accent); }
   .site-nav-link.is-current { color: var(--sn-teal); }
   @media (max-width: 520px) { .site-nav-fab-label { display: none; } }
+    /* ── Per-page state saving (localStorage) ─────────────────────────────────
+     Styles for the fixed "Restore defaults" button. Self-contained colours so
+     it looks the same on every dashboard, like the site navigation. */
+  .state-save {
+    position: fixed; left: 16px; bottom: 16px; z-index: 939;
+  }
+  .state-reset-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: #141c2e; border: 1px solid #243552; color: #8fa3c0;
+    font-family: 'Rajdhani', 'Inter', sans-serif; font-size: 12.5px; font-weight: 700;
+    letter-spacing: 0.03em; padding: 7px 12px; border-radius: 20px; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .state-reset-btn:hover {
+    border-color: #f87171; color: #fca5a5; background: rgba(248,113,113,0.08);
+  }
+  .state-reset-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+  /* A saved state exists for this page — mark it so the button reads as "in use". */
+  .state-reset-btn.has-saved { color: #2dd4bf; border-color: rgba(45,212,191,0.4); }
+  .state-reset-btn.has-saved:hover {
+    color: #fca5a5; border-color: #f87171; background: rgba(248,113,113,0.08);
+  }
+  @media (max-width: 520px) { .state-reset-btn .state-reset-label { display: none; } }
 </style>
 </head>
 <body>
@@ -619,6 +643,14 @@
     </div>
 
   </div>
+</div>
+
+<div class="state-save" id="stateSave">
+  <button class="state-reset-btn" id="stateResetBtn" type="button"
+          title="Clear this page’s saved filters, search and settings, then reload with the defaults">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    <span class="state-reset-label">Restore defaults</span>
+  </button>
 </div>
 <canvas id="particleCanvas" aria-hidden="true"></canvas>
 <div class="container">
@@ -1844,7 +1876,38 @@ const ColumnFilter = (() => {
     renderActiveBar();
   }
 
-  return { attach, passes, isActive, reset, setScope };
+  // Snapshot / restore every active filter — used by _state_save_script so a
+  // page's column filters survive a reload. Sets become arrays so the result
+  // is JSON-serialisable.
+  function serialize() {
+    return [...state.entries()].map(([col, f]) => [col, {
+      excluded: f.excluded ? [...f.excluded] : [],
+      valueRule: f.valueRule || null,
+      range: f.range || null,
+    }]);
+  }
+
+  function load(snapshot) {
+    closePopover();
+    const touched = new Set(state.keys());
+    state.clear();
+    (Array.isArray(snapshot) ? snapshot : []).forEach(entry => {
+      if (!Array.isArray(entry) || entry.length !== 2) return;
+      const [col, saved] = entry;
+      const next = {};
+      if (saved && Array.isArray(saved.excluded) && saved.excluded.length) next.excluded = new Set(saved.excluded);
+      if (saved && saved.valueRule) next.valueRule = saved.valueRule;
+      if (saved && saved.range) next.range = saved.range;
+      if (Object.keys(next).length === 0) return;
+      state.set(col, next);
+      touched.add(col);
+    });
+    if (table) touched.forEach(syncButtonState);
+    renderActiveBar();
+    if (onChange) onChange();
+  }
+
+  return { attach, passes, isActive, reset, setScope, serialize, load };
 })();
 </script>
 <script>
@@ -2552,6 +2615,316 @@ initializeApp();
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !panel.hidden) setOpen(false);
   });
+})();
+</script>
+<script>
+/* ── Per-page state saving (localStorage) ──────────────────────────────────
+   Included on every interactive dashboard. Whatever the user changes on a
+   page — search text, selects, sliders, toggles, filter chips, and the
+   per-column value filters — is written to localStorage under a key unique to
+   the page's path, then re-applied when the page is opened again. The fixed
+   "Restore defaults" button (see _state_save_html.html.j2) wipes that key and
+   reloads, so the page comes back exactly as the generator rendered it.
+
+   Restoring is retried for a short settle window: dashboards load their data
+   asynchronously and only then fill in some <select> options / filter chips,
+   so a single pass at DOMContentLoaded would miss them.
+
+   Pages with non-DOM state (pinned teams, row selections, …) can opt in from
+   their own script, before this include runs:
+       HSRState.register({
+         key: 'pinnedTeams',                       // stable, unique id
+         get: function () { return [...pinnedTeams]; },
+         set: function (saved) { pinnedTeams = new Set(saved); render(); }
+       });
+   get() runs on every save, set() once per restore. Storage errors (private
+   mode, some file:// setups) are swallowed so the dashboards keep working —
+   they just do not remember anything.
+*/
+(function () {
+  'use strict';
+
+  var PAGE_KEY   = 'hsrPageState:v1:' + location.pathname;
+  var SAVE_DELAY = 250;    // ms — debounce writes while the user drags/types
+  var RETRY_MS   = 250;    // ms — wait for lazily rendered controls
+  var SETTLE_MS  = 1800;   // ms — keep re-applying while the data loads
+
+  var SKIP_TYPES = { button: 1, submit: 1, reset: 1, image: 1, file: 1, password: 1 };
+
+  var providers     = [];      // page-specific get/set hooks
+  var savedSnapshot = null;    // snapshot read at startup, applied during settle
+  var baseline      = null;    // JSON of the untouched page, so a no-op visit saves nothing
+  var restoring     = true;    // suppress writes until the restore has settled
+  var resetting     = false;   // set while "Restore defaults" clears + reloads the page
+  var saveTimer     = null;
+  var settleUntil   = 0;
+  var columnsLoaded = false;
+  var customLoaded  = false;
+  var resetBtn      = null;
+
+  function all(selector, root) {
+    return Array.prototype.slice.call((root || document).querySelectorAll(selector));
+  }
+
+  // ── Read / write ────────────────────────────────────────────────────────
+  function readSaved() {
+    try {
+      var raw = localStorage.getItem(PAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  // ── Controls (inputs, selects, textareas) ───────────────────────────────
+  function applyControl(id, value) {
+    var el = document.getElementById(id);
+    if (!el) return false;                                   // not rendered yet
+    if (SKIP_TYPES[(el.type || '').toLowerCase()]) return true;
+    if (el.disabled) return false;
+
+    if (el.tagName === 'SELECT') {
+      var wanted = el.multiple
+        ? (Array.isArray(value) ? value : [value])
+        : [String(value)];
+      var found = 0;
+      Array.prototype.forEach.call(el.options, function (opt) {
+        if (wanted.indexOf(opt.value) !== -1) found++;
+      });
+      if (!found) return false;                              // options not filled in yet
+      var changed = false;
+      Array.prototype.forEach.call(el.options, function (opt) {
+        var on = wanted.indexOf(opt.value) !== -1;
+        if (opt.selected !== on) { opt.selected = on; changed = true; }
+      });
+      if (changed) {
+        el.dispatchEvent(new Event('input',  { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      return true;
+    }
+
+    if (el.type === 'checkbox' || el.type === 'radio') {
+      var checked = !!value;
+      if (el.checked !== checked) {
+        el.checked = checked;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      return true;
+    }
+
+    if (el.value !== String(value)) {
+      el.value = String(value);
+      el.dispatchEvent(new Event('input',  { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    return true;
+  }
+
+  function readControls() {
+    var out = {};
+    all('select[id], input[id], textarea[id]').forEach(function (el) {
+      if (SKIP_TYPES[(el.type || '').toLowerCase()]) return;
+      if (el.disabled) return;
+      if (el.tagName === 'SELECT' && el.multiple) {
+        out[el.id] = Array.prototype.filter.call(el.options, function (o) { return o.selected; })
+          .map(function (o) { return o.value; });
+      } else if (el.type === 'checkbox' || el.type === 'radio') {
+        out[el.id] = el.checked ? 1 : 0;
+      } else {
+        out[el.id] = el.value;
+      }
+    });
+    return out;
+  }
+
+  // ── Filter chips / button-group toggles ─────────────────────────────────
+  // Identified by their data-* attributes (dim=3, at=2&upto=4, …) rather than
+  // by position, so they survive tables re-rendering with different row counts.
+  function chipKey(btn) {
+    var data = btn.dataset || {};
+    var parts = Object.keys(data).sort().map(function (n) { return n + '=' + data[n]; });
+    return parts.join('&') || btn.id || (btn.textContent || '').trim();
+  }
+
+  function groupKeyOf(group) {
+    return group.id || ('#idx:' + all('.btn-group').indexOf(group));
+  }
+
+  function groupFromKey(key) {
+    if (key.indexOf('#idx:') !== 0) return document.getElementById(key);
+    return all('.btn-group')[parseInt(key.slice(5), 10)] || null;
+  }
+
+  function readChips() {
+    var out = {};
+    all('.btn-group').forEach(function (group) {
+      var toggles = all('.btn-toggle', group);
+      if (!toggles.length) return;
+      // Record every group, even an empty one, so "user turned all chips off"
+      // is distinguishable from "user never touched this group".
+      out[groupKeyOf(group)] = toggles
+        .filter(function (b) { return b.classList.contains('active'); })
+        .map(chipKey);
+    });
+    return out;
+  }
+
+  function applyChips(saved) {
+    Object.keys(saved).forEach(function (key) {
+      var group = groupFromKey(key);
+      if (!group) return;
+      var wanted = saved[key] || [];
+      all('.btn-toggle', group).forEach(function (btn) {
+        var shouldBeOn = wanted.indexOf(chipKey(btn)) !== -1;
+        // click() rather than classList so the page's own handler updates the
+        // data it filters on and re-renders the table.
+        if (btn.classList.contains('active') !== shouldBeOn) btn.click();
+      });
+    });
+  }
+
+  // ── Column value filters (shared ColumnFilter module) ────────────────────
+  function columnFilterAPI() {
+    try { return typeof ColumnFilter !== 'undefined' ? ColumnFilter : null; }
+    catch (e) { return null; }
+  }
+
+  function readColumns() {
+    var api = columnFilterAPI();
+    try { return api && typeof api.serialize === 'function' ? api.serialize() : null; }
+    catch (e) { return null; }
+  }
+
+  // ── Page-specific providers ─────────────────────────────────────────────
+  function readCustom() {
+    var out = {};
+    providers.forEach(function (p) {
+      try { out[p.key] = p.get(); } catch (e) { /* provider not ready */ }
+    });
+    return out;
+  }
+
+  // ── Snapshot / restore ──────────────────────────────────────────────────
+  function snapshot() {
+    return {
+      v: 1,
+      controls: readControls(),
+      chips: readChips(),
+      columnFilters: readColumns(),
+      custom: readCustom()
+    };
+  }
+
+  function saveNow() {
+    if (restoring || resetting) return;
+    try {
+      var data = JSON.stringify(snapshot());
+      // Nothing changed from the page as generated: drop any stored state so
+      // just visiting a page never leaves a "saved" flag behind.
+      if (baseline !== null && data === baseline) {
+        localStorage.removeItem(PAGE_KEY);
+        if (resetBtn) resetBtn.classList.remove('has-saved');
+        return;
+      }
+      localStorage.setItem(PAGE_KEY, data);
+      if (resetBtn) resetBtn.classList.add('has-saved');
+    } catch (e) { /* storage unavailable — page still works, it just forgets */ }
+  }
+
+  function scheduleSave() {
+    if (restoring) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, SAVE_DELAY);
+  }
+
+  function applySnapshot(snap) {
+    var controls = snap.controls || {};
+    Object.keys(controls).forEach(function (id) { applyControl(id, controls[id]); });
+    if (snap.chips) applyChips(snap.chips);
+
+    if (!columnsLoaded && snap.columnFilters) {
+      var api = columnFilterAPI();
+      if (api && typeof api.load === 'function') {
+        try { api.load(snap.columnFilters); } catch (e) { /* ignore */ }
+        columnsLoaded = true;
+      }
+    }
+
+    if (!customLoaded && snap.custom) {
+      providers.forEach(function (p) {
+        if (!(p.key in snap.custom)) return;
+        try { p.set(snap.custom[p.key]); }
+        catch (e) { console.warn('HSRState: could not restore "' + p.key + '"', e); }
+      });
+      customLoaded = true;
+    }
+  }
+
+  function finish(hadSnapshot) {
+    restoring = false;
+    clearTimeout(saveTimer);
+    if (hadSnapshot) saveNow();                    // freeze the restored state as the baseline
+    if (resetBtn) resetBtn.classList.toggle('has-saved', !!readSaved());
+  }
+
+  function settle() {
+    if (!savedSnapshot) return finish(false);
+    applySnapshot(savedSnapshot);
+    if (Date.now() >= settleUntil) return finish(true);
+    setTimeout(settle, RETRY_MS);
+  }
+
+  function init() {
+    resetBtn = document.getElementById('stateResetBtn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        resetting = true;                           // no unload save may re-create the state
+        try { localStorage.removeItem(PAGE_KEY); } catch (e) { /* ignore */ }
+        var api = columnFilterAPI();
+        try { if (api && typeof api.reset === 'function') api.reset(); } catch (e) { /* ignore */ }
+        location.reload();
+      });
+    }
+    savedSnapshot = readSaved();
+    // The page exactly as generated — used to tell "user changed something"
+    // apart from "user just visited". Captured before any restore is applied.
+    if (!savedSnapshot) baseline = JSON.stringify(snapshot());
+    if (resetBtn && savedSnapshot) resetBtn.classList.add('has-saved');
+    settleUntil = Date.now() + SETTLE_MS;
+    settle();
+  }
+
+  // ── Public API for pages with non-DOM state ─────────────────────────────
+  window.HSRState = {
+    register: function (provider) {
+      if (!provider || !provider.key) return;
+      if (typeof provider.get !== 'function' || typeof provider.set !== 'function') return;
+      providers.push(provider);
+      if (savedSnapshot && savedSnapshot.custom && provider.key in savedSnapshot.custom) {
+        try { provider.set(savedSnapshot.custom[provider.key]); }
+        catch (e) { console.warn('HSRState: could not restore "' + provider.key + '"', e); }
+      }
+    },
+    save: saveNow,
+    clear: function () {
+      resetting = true;
+      try { localStorage.removeItem(PAGE_KEY); } catch (e) { /* ignore */ }
+      location.reload();
+    }
+  };
+
+  // ── Save triggers ──────────────────────────────────────────────────────
+  document.addEventListener('input', scheduleSave, true);
+  document.addEventListener('change', scheduleSave, true);
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.btn-toggle, .btn-group')) scheduleSave();
+  }, true);
+  window.addEventListener('pagehide', function () { if (!restoring) saveNow(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden' && !restoring) saveNow();
+  });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
 </script>
 </body>

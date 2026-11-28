@@ -1,0 +1,24 @@
+  /* ── Per-page state saving (localStorage) ─────────────────────────────────
+     Styles for the fixed "Restore defaults" button. Self-contained colours so
+     it looks the same on every dashboard, like the site navigation. */
+  .state-save {
+    position: fixed; left: 16px; bottom: 16px; z-index: 939;
+  }
+  .state-reset-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: #141c2e; border: 1px solid #243552; color: #8fa3c0;
+    font-family: 'Rajdhani', 'Inter', sans-serif; font-size: 12.5px; font-weight: 700;
+    letter-spacing: 0.03em; padding: 7px 12px; border-radius: 20px; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .state-reset-btn:hover {
+    border-color: #f87171; color: #fca5a5; background: rgba(248,113,113,0.08);
+  }
+  .state-reset-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+  /* A saved state exists for this page — mark it so the button reads as "in use". */
+  .state-reset-btn.has-saved { color: #2dd4bf; border-color: rgba(45,212,191,0.4); }
+  .state-reset-btn.has-saved:hover {
+    color: #fca5a5; border-color: #f87171; background: rgba(248,113,113,0.08);
+  }
+  @media (max-width: 520px) { .state-reset-btn .state-reset-label { display: none; } }

@@ -33,7 +33,10 @@ import os
 import sys
 from pathlib import Path
 from dotenv import load_dotenv
-import duckdb
+try:
+    import duckdb
+except ImportError:  # optional: --step pages --no-db renders HTML without it
+    duckdb = None
 import gzip
 import brotli
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -209,22 +212,32 @@ class DashboardGenerator:
 
     CHAR_TABLE = "character_stats"
 
-    def __init__(self, db_path: Path, icons_path: Path, template_dir: Path, output_base: Path):
+    def __init__(self, db_path: Path, icons_path: Path, template_dir: Path, output_base: Path,
+                 connect: bool = True):
         self.db_path = db_path
         self.output_base = output_base
         self.template_dir = template_dir
-        
+
         # Initialize dependencies
-        self._check_paths()
-        self.conn = duckdb.connect(str(self.db_path), read_only=True)
+        self._check_paths(require_db=connect)
+        if connect:
+            if duckdb is None:
+                sys.exit(
+                    "[ERROR] duckdb is not installed. To re-render HTML from the "
+                    "*_data.json.br files already in docs/, run with "
+                    "--step pages --no-db (no statistics are recompiled)."
+                )
+            self.conn = duckdb.connect(str(self.db_path), read_only=True)
+        else:
+            self.conn = None
         self.icons = self._load_icons(icons_path)
         self.env = Environment(
             loader=FileSystemLoader(str(self.template_dir)),
             autoescape=select_autoescape(disabled_extensions=["j2", "html"])
         )
 
-    def _check_paths(self):
-        if not self.db_path.exists():
+    def _check_paths(self, require_db: bool = True):
+        if require_db and not self.db_path.exists():
             sys.exit(f"[ERROR] Database not found: {self.db_path}")
         if not self.template_dir.exists():
             sys.exit(f"[ERROR] Template directory not found: {self.template_dir}")
@@ -762,7 +775,20 @@ class DashboardGenerator:
 
         safe_version = version.replace(".", "_")
         mode_dir = self.output_base / cfg["folder"]
-        
+
+        # Which pages have data? With a DB connection this asks DuckDB (the
+        # normal pipeline). With --no-db it only checks that the matching
+        # *_data.json.br files exist, so the HTML can be re-rendered without
+        # recompiling any statistics.
+        def has_data(page_suffix: str, table: str, db_mode: str = None, extra: tuple = ()) -> bool:
+            if self.conn is None:
+                names = [f"{cfg['file_prefix']}_{safe_version}_{page_suffix}_data.json.br"]
+                names += [f"{cfg['file_prefix']}_{safe_version}_{e}_data.json.br" for e in extra]
+                return all((mode_dir / name).exists() for name in names)
+            if db_mode:
+                return self._has_data(table, version, "mode", db_mode)
+            return self._has_data(table, version)
+
         base_context = {
             "version": version,
             "path_prefix": "../",
@@ -782,7 +808,7 @@ class DashboardGenerator:
         self.env.globals["dim_btn_label"] = cfg["dim_btn_label"]
 
         # 1. Characters
-        if self._has_data(self.CHAR_TABLE, version, "mode", cfg["char_db_mode"]):
+        if has_data("characters", self.CHAR_TABLE, cfg["char_db_mode"]):
             out_file = self.page_path(mode_dir, cfg, "characters")
             filename = f"{cfg['file_prefix']}_{safe_version}_characters_data.json.br"
             self.render_file("character_stats_template.html.j2", out_file, {
@@ -795,7 +821,7 @@ class DashboardGenerator:
             print(f"  [SKIP] No character data found for {cfg['char_db_mode']}.")
 
         # 2. Archetypes
-        if self._has_data(cfg["arch_table"], version):
+        if has_data("archetypes", cfg["arch_table"]):
             out_file = self.page_path(mode_dir, cfg, "archetypes")
             filename = f"{cfg['file_prefix']}_{safe_version}_archetypes_data.json.br"
             self.render_file("archetypes_template.html.j2", out_file, {
@@ -807,7 +833,7 @@ class DashboardGenerator:
             print(f"  [SKIP] No archetype data found in {cfg['arch_table']}.")
 
         # 3. Teams
-        if self._has_data(cfg["team_table"], version):
+        if has_data("teams", cfg["team_table"]):
             out_file = self.page_path(mode_dir, cfg, "teams")
             filename = f"{cfg['file_prefix']}_{safe_version}_teams_data.json.br"
             self.render_file("teams_template.html.j2", out_file, {
@@ -820,7 +846,7 @@ class DashboardGenerator:
 
         # 4. Duos
         duo_table = cfg.get("duo_table")
-        if duo_table and self._has_data(duo_table, version):
+        if duo_table and has_data("duos", duo_table):
             out_file = self.page_path(mode_dir, cfg, "duos")
             filename = f"{cfg['file_prefix']}_{safe_version}_duos_data.json.br"
             self.render_file("duos_template.html.j2", out_file, {
@@ -832,7 +858,7 @@ class DashboardGenerator:
             print(f"  [SKIP] No duo data found for {mode_key}.")
 
         cost_table = cfg.get("cost_team_table")
-        if cost_table and self._has_data(cost_table, version):
+        if cost_table and has_data("by_cost_teams", cost_table):
             out_file = self.page_path(mode_dir, cfg, "by_cost_teams")
             filename = f"{cfg['file_prefix']}_{safe_version}_by_cost_teams_data.json.br"
             self.render_file("by_cost_teams_template.html.j2", out_file, {
@@ -844,7 +870,7 @@ class DashboardGenerator:
             print(f"   [SKIP] No by-cost team data found for {mode_key}.")
 
         cost_arch_table = cfg.get("cost_archetype_table")
-        if cost_arch_table and self._has_data(cost_arch_table, version):
+        if cost_arch_table and has_data("by_cost_archetypes", cost_arch_table):
             out_file = self.page_path(mode_dir, cfg, "by_cost_archetypes")
             filename = f"{cfg['file_prefix']}_{safe_version}_by_cost_archetypes_data.json.br"
             self.render_file("by_cost_archetypes_template.html.j2", out_file, {
@@ -861,17 +887,21 @@ class DashboardGenerator:
         cost_char_eid_table = cfg.get("cost_char_eidolon_table")
         if (
             cost_char_table and cost_char_eid_table
-            and self._has_data(cost_char_table, version)
-            and self._has_data(cost_char_eid_table, version)
+            and has_data("by_cost_characters", cost_char_table,
+                         extra=("by_cost_characters_by_eidolon",))
         ):
             out_file = self.page_path(mode_dir, cfg, "by_cost_characters")
             cost_filename = f"{cfg['file_prefix']}_{safe_version}_by_cost_characters_data.json.br"
             eid_filename = f"{cfg['file_prefix']}_{safe_version}_by_cost_characters_by_eidolon_data.json.br"
             no_eid_table = cfg.get("cost_char_no_eidolon_table")
-            no_eid_filename = (
-                f"{cfg['file_prefix']}_{safe_version}_by_cost_characters_no_eidolon_data.json.br"
-                if no_eid_table and self._has_data(no_eid_table, version) else None
-            )
+            no_eid_name = f"{cfg['file_prefix']}_{safe_version}_by_cost_characters_no_eidolon_data.json.br"
+            if no_eid_table and self.conn is None:
+                no_eid_ready = (mode_dir / no_eid_name).exists()
+            elif no_eid_table:
+                no_eid_ready = self._has_data(no_eid_table, version)
+            else:
+                no_eid_ready = False
+            no_eid_filename = no_eid_name if no_eid_ready else None
             self.render_file("by_cost_characters_template.html.j2", out_file, {
                 **base_context,
                 "data_filename_cost": cost_filename,
@@ -956,7 +986,8 @@ class DashboardGenerator:
         })
 
     def close(self):
-        self.conn.close()
+        if self.conn is not None:
+            self.conn.close()
 
 # ---------------------------------------------------------------------------
 # CLI
@@ -976,13 +1007,22 @@ def main():
              "same as the old single-pass behavior."
     )
 
+    parser.add_argument(
+        "--no-db", action="store_true",
+        help="Pages step only: render HTML whenever the matching *_data.json.br already "
+             "exists in docs/, without opening DuckDB or recompiling any statistics."
+    )
+
     args = parser.parse_args()
+    if args.no_db and args.step != "pages":
+        parser.error("--no-db only makes sense with --step pages")
 
     generator = DashboardGenerator(
         db_path=Path(args.db),
         icons_path=Path(args.icons),
         template_dir=Path(args.template_dir),
-        output_base=Path(args.output)
+        output_base=Path(args.output),
+        connect=not args.no_db,
     )
 
     try:

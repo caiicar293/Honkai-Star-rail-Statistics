@@ -362,6 +362,37 @@ const ColumnFilter = (() => {
     renderActiveBar();
   }
 
-  return { attach, passes, isActive, reset, setScope };
+  // Snapshot / restore every active filter — used by _state_save_script so a
+  // page's column filters survive a reload. Sets become arrays so the result
+  // is JSON-serialisable.
+  function serialize() {
+    return [...state.entries()].map(([col, f]) => [col, {
+      excluded: f.excluded ? [...f.excluded] : [],
+      valueRule: f.valueRule || null,
+      range: f.range || null,
+    }]);
+  }
+
+  function load(snapshot) {
+    closePopover();
+    const touched = new Set(state.keys());
+    state.clear();
+    (Array.isArray(snapshot) ? snapshot : []).forEach(entry => {
+      if (!Array.isArray(entry) || entry.length !== 2) return;
+      const [col, saved] = entry;
+      const next = {};
+      if (saved && Array.isArray(saved.excluded) && saved.excluded.length) next.excluded = new Set(saved.excluded);
+      if (saved && saved.valueRule) next.valueRule = saved.valueRule;
+      if (saved && saved.range) next.range = saved.range;
+      if (Object.keys(next).length === 0) return;
+      state.set(col, next);
+      touched.add(col);
+    });
+    if (table) touched.forEach(syncButtonState);
+    renderActiveBar();
+    if (onChange) onChange();
+  }
+
+  return { attach, passes, isActive, reset, setScope, serialize, load };
 })();
 </script>

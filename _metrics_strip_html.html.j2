@@ -1,9 +1,15 @@
 <!-- Distribution metrics: Shannon entropy / HHI / strength Gini in a pivot table
-     (one column per {{ dim_label|lower }}, one row per eidolon range; {{ dim_label|lower }} 0 excluded). -->
-<div class="metrics-panel">
+     (one column per {{ dim_label|lower }}, one row per eidolon range; {{ dim_label|lower }} 0 excluded).
+     Collapsed by default — toggle in the panel head. -->
+<div class="metrics-panel" id="metricsPanel">
   <div class="metrics-head">
-    <span class="metrics-title">Distribution Metrics</span>
+    <button class="metrics-toggle" id="metricsToggle" type="button" aria-expanded="false" aria-controls="metricsBody">
+      <span class="metrics-caret">▸</span>
+      <span class="metrics-title">Distribution Metrics</span>
+    </button>
     <span class="metrics-hint">Shannon entropy · HHI · strength Gini — one column per {{ dim_label|lower }}, one row per eidolon range, {{ dim_label|lower }} 0 excluded, recomputed after filters</span>
   </div>
-  <div class="metrics-strip" id="metricsStrip"><div class="metrics-empty">Loading…</div></div>
+  <div class="metrics-body" id="metricsBody" hidden>
+    <div class="metrics-strip" id="metricsStrip"><div class="metrics-empty">Loading…</div></div>
+  </div>
 </div>

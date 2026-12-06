@@ -130,9 +130,84 @@ function metricTableHTML(pivot) {
 </div>`;
 }
 
+// ── Header averages ───────────────────────────────────────────────────────
+// One number per metric, averaged over every slice of the filtered rows
+// (all {{ dim_label|lower }} × eidolon instances, {{ dim_label|lower }} 0 excluded).
+function metricAverages(slices) {
+  if (!slices || slices.length === 0) return null;
+  let entropy = 0, hhi = 0, strengthGini = 0, samples = 0;
+  slices.forEach(s => {
+    entropy      += s.metrics.entropy;
+    hhi          += s.metrics.hhi;
+    strengthGini += s.metrics.strengthGini;
+    samples      += s.metrics.samples;
+  });
+  const n = slices.length;
+  return { entropy: entropy / n, hhi: hhi / n, strengthGini: strengthGini / n, samples, slices: n };
+}
+
+function setMetricsAverage(avg) {
+  const dim = metricsDimLabel();
+  const write = (id, value, digits) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value == null ? '—' : value.toFixed(digits);
+  };
+  write('avgShannon', avg ? avg.entropy : null, 3);
+  write('avgGini',    avg ? avg.strengthGini : null, 3);
+  write('avgHhi',     avg ? avg.hhi : null, 4);
+  const box = document.getElementById('metricsAvg');
+  if (box) {
+    box.title = avg
+      ? `Mean over ${avg.slices} ${dim.toLowerCase()} × eidolon slice${avg.slices === 1 ? '' : 's'} (${dim.toLowerCase()} 0 excluded, ${Math.round(avg.samples).toLocaleString()} samples) — recomputed after filters`
+      : `No ${dim.toLowerCase()} 1+ slices under the current filters`;
+  }
+}
+
+// ── Collapse / expand the distribution metrics panel ──────────────────────
+function setMetricsExpanded(open) {
+  const panel = document.getElementById('metricsPanel');
+  const body  = document.getElementById('metricsBody');
+  const btn   = document.getElementById('metricsToggle');
+  if (!panel || !body || !btn) return;
+  panel.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  body.hidden = !open;
+  if (open) sizeMetricsTable(document.getElementById('metricsStrip'));
+}
+
+function metricsPanelExpanded() {
+  const btn = document.getElementById('metricsToggle');
+  return !!btn && btn.getAttribute('aria-expanded') === 'true';
+}
+
+// Persist the open/closed state with the page's saved dashboard state, so it
+// survives reloads and stays put through in-place version switches.
+function registerMetricsState() {
+  const state = window.HSRState;
+  if (!state || typeof state.register !== 'function') return;
+  state.register({
+    key: 'metricsPanelOpen',
+    get: metricsPanelExpanded,
+    set: saved => setMetricsExpanded(!!saved),
+  });
+}
+
+// HSRState (_state_save_script.html.j2) is included after this script, so wait
+// for it — registering on DOMContentLoaded still beats its own init() pass.
+if (window.HSRState) registerMetricsState();
+else document.addEventListener('DOMContentLoaded', registerMetricsState);
+
+document.addEventListener('click', e => {
+  const btn = e.target && e.target.closest ? e.target.closest('#metricsToggle') : null;
+  if (!btn) return;
+  setMetricsExpanded(btn.getAttribute('aria-expanded') !== 'true');
+  if (window.HSRState && typeof window.HSRState.save === 'function') window.HSRState.save();
+});
+
 // Clamp the scroll box to one row of cells (plus the sticky header) so extra
 // eidolon ranges scroll instead of stretching the panel.
 function sizeMetricsTable(strip) {
+  if (!strip) return;
   const box   = strip.querySelector('.metrics-scroll');
   if (!box) return;
   const table = box.querySelector('.metrics-table');
@@ -149,10 +224,12 @@ function renderMetrics() {
   if (!strip) return;
   const dim = metricsDimLabel();
   if (!Array.isArray(filteredData) || filteredData.length === 0) {
+    setMetricsAverage(null);
     strip.innerHTML = `<div class="metrics-empty">No slices to measure — ${dim.toLowerCase()} 0 is excluded, so select at least one ${dim.toLowerCase()} 1+ and an eidolon range.</div>`;
     return;
   }
   const slices = metricSlices(filteredData);
+  setMetricsAverage(metricAverages(slices));
   if (slices.length === 0) {
     strip.innerHTML = `<div class="metrics-empty">No slices to measure — ${dim.toLowerCase()} 0 is excluded, so select at least one ${dim.toLowerCase()} 1+ and an eidolon range.</div>`;
     return;

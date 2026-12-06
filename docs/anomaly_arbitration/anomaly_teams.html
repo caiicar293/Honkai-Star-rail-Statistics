@@ -401,7 +401,16 @@
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
     padding: 12px 14px 13px; margin-bottom: 18px; box-shadow: 0 4px 30px rgba(0,0,0,0.28);
   }
-  .metrics-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .metrics-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 0; }
+  .metrics-panel.open .metrics-head { margin-bottom: 10px; }
+  .metrics-toggle {
+    display: inline-flex; align-items: center; gap: 6px; background: none; border: none;
+    padding: 0; cursor: pointer; color: inherit; font: inherit;
+  }
+  .metrics-toggle:hover .metrics-title { color: var(--accent2); }
+  .metrics-caret { color: var(--accent); font-size: 11px; display: inline-block; transition: transform 0.15s; }
+  .metrics-panel.open .metrics-caret { transform: rotate(90deg); }
+  .metrics-body[hidden] { display: none; }
   .metrics-title {
     font-family: 'Rajdhani', sans-serif; font-size: 15px; font-weight: 700;
     letter-spacing: 0.08em; text-transform: uppercase; color: var(--text);
@@ -456,6 +465,23 @@
   .metrics-empty {
     font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3);
     padding: 4px 2px 6px;
+  }
+  /* ── Header average chip: mean of every slice's metrics ── */
+  .metrics-avg {
+    display: flex; align-items: center; gap: 16px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 6px; padding: 7px 14px;
+  }
+  .metrics-avg-item { text-align: center; min-width: 58px; }
+  .metrics-avg-val {
+    display: block; line-height: 1; font-family: 'Rajdhani', sans-serif;
+    font-size: 20px; font-weight: 700;
+  }
+  .metrics-avg-val.h    { color: var(--teal); }
+  .metrics-avg-val.hhi  { color: var(--gold); }
+  .metrics-avg-val.gini { color: var(--purple); }
+  .metrics-avg-lbl {
+    font-size: 9px; color: var(--text3); text-transform: uppercase;
+    letter-spacing: 0.08em; margin-top: 3px; white-space: nowrap;
   }
     /* ── Distribution Modal ─────────────────────────────────────────────── */
   .dist-btn {
@@ -758,6 +784,11 @@
     <div class="header-meta">
       <div class="meta-chip"><span class="val" id="visibleCount">—</span><div class="lbl">Teams</div></div>
       <div class="meta-chip"><span class="val" id="visibleSamples">—</span><div class="lbl">Samples</div></div>
+    <div class="metrics-avg" id="metricsAvg" title="Mean Shannon entropy, strength Gini and HHI across every floor × eidolon slice (floor 0 excluded), recomputed after filters">
+      <div class="metrics-avg-item"><span class="metrics-avg-val h" id="avgShannon">—</span><div class="metrics-avg-lbl">Avg Shannon</div></div>
+      <div class="metrics-avg-item"><span class="metrics-avg-val gini" id="avgGini">—</span><div class="metrics-avg-lbl">Avg Gini</div></div>
+      <div class="metrics-avg-item"><span class="metrics-avg-val hhi" id="avgHhi">—</span><div class="metrics-avg-lbl">Avg HHI</div></div>
+    </div>
     <div class="version-switch" id="versionSwitch">
       <button class="version-switch-btn" id="versionSwitchBtn" type="button" title="Switch game version">
         <span id="versionSwitchBtnLabel">4.6.4</span>
@@ -778,13 +809,19 @@
   </div>
 
   <!-- Distribution metrics: Shannon entropy / HHI / strength Gini in a pivot table
-     (one column per floor, one row per eidolon range; floor 0 excluded). -->
-<div class="metrics-panel">
+     (one column per floor, one row per eidolon range; floor 0 excluded).
+     Collapsed by default — toggle in the panel head. -->
+<div class="metrics-panel" id="metricsPanel">
   <div class="metrics-head">
-    <span class="metrics-title">Distribution Metrics</span>
+    <button class="metrics-toggle" id="metricsToggle" type="button" aria-expanded="false" aria-controls="metricsBody">
+      <span class="metrics-caret">▸</span>
+      <span class="metrics-title">Distribution Metrics</span>
+    </button>
     <span class="metrics-hint">Shannon entropy · HHI · strength Gini — one column per floor, one row per eidolon range, floor 0 excluded, recomputed after filters</span>
   </div>
-  <div class="metrics-strip" id="metricsStrip"><div class="metrics-empty">Loading…</div></div>
+  <div class="metrics-body" id="metricsBody" hidden>
+    <div class="metrics-strip" id="metricsStrip"><div class="metrics-empty">Loading…</div></div>
+  </div>
 </div>
 
   <div class="controls">
@@ -2572,9 +2609,84 @@ function metricTableHTML(pivot) {
 </div>`;
 }
 
+// ── Header averages ───────────────────────────────────────────────────────
+// One number per metric, averaged over every slice of the filtered rows
+// (all floor × eidolon instances, floor 0 excluded).
+function metricAverages(slices) {
+  if (!slices || slices.length === 0) return null;
+  let entropy = 0, hhi = 0, strengthGini = 0, samples = 0;
+  slices.forEach(s => {
+    entropy      += s.metrics.entropy;
+    hhi          += s.metrics.hhi;
+    strengthGini += s.metrics.strengthGini;
+    samples      += s.metrics.samples;
+  });
+  const n = slices.length;
+  return { entropy: entropy / n, hhi: hhi / n, strengthGini: strengthGini / n, samples, slices: n };
+}
+
+function setMetricsAverage(avg) {
+  const dim = metricsDimLabel();
+  const write = (id, value, digits) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value == null ? '—' : value.toFixed(digits);
+  };
+  write('avgShannon', avg ? avg.entropy : null, 3);
+  write('avgGini',    avg ? avg.strengthGini : null, 3);
+  write('avgHhi',     avg ? avg.hhi : null, 4);
+  const box = document.getElementById('metricsAvg');
+  if (box) {
+    box.title = avg
+      ? `Mean over ${avg.slices} ${dim.toLowerCase()} × eidolon slice${avg.slices === 1 ? '' : 's'} (${dim.toLowerCase()} 0 excluded, ${Math.round(avg.samples).toLocaleString()} samples) — recomputed after filters`
+      : `No ${dim.toLowerCase()} 1+ slices under the current filters`;
+  }
+}
+
+// ── Collapse / expand the distribution metrics panel ──────────────────────
+function setMetricsExpanded(open) {
+  const panel = document.getElementById('metricsPanel');
+  const body  = document.getElementById('metricsBody');
+  const btn   = document.getElementById('metricsToggle');
+  if (!panel || !body || !btn) return;
+  panel.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  body.hidden = !open;
+  if (open) sizeMetricsTable(document.getElementById('metricsStrip'));
+}
+
+function metricsPanelExpanded() {
+  const btn = document.getElementById('metricsToggle');
+  return !!btn && btn.getAttribute('aria-expanded') === 'true';
+}
+
+// Persist the open/closed state with the page's saved dashboard state, so it
+// survives reloads and stays put through in-place version switches.
+function registerMetricsState() {
+  const state = window.HSRState;
+  if (!state || typeof state.register !== 'function') return;
+  state.register({
+    key: 'metricsPanelOpen',
+    get: metricsPanelExpanded,
+    set: saved => setMetricsExpanded(!!saved),
+  });
+}
+
+// HSRState (_state_save_script.html.j2) is included after this script, so wait
+// for it — registering on DOMContentLoaded still beats its own init() pass.
+if (window.HSRState) registerMetricsState();
+else document.addEventListener('DOMContentLoaded', registerMetricsState);
+
+document.addEventListener('click', e => {
+  const btn = e.target && e.target.closest ? e.target.closest('#metricsToggle') : null;
+  if (!btn) return;
+  setMetricsExpanded(btn.getAttribute('aria-expanded') !== 'true');
+  if (window.HSRState && typeof window.HSRState.save === 'function') window.HSRState.save();
+});
+
 // Clamp the scroll box to one row of cells (plus the sticky header) so extra
 // eidolon ranges scroll instead of stretching the panel.
 function sizeMetricsTable(strip) {
+  if (!strip) return;
   const box   = strip.querySelector('.metrics-scroll');
   if (!box) return;
   const table = box.querySelector('.metrics-table');
@@ -2591,10 +2703,12 @@ function renderMetrics() {
   if (!strip) return;
   const dim = metricsDimLabel();
   if (!Array.isArray(filteredData) || filteredData.length === 0) {
+    setMetricsAverage(null);
     strip.innerHTML = `<div class="metrics-empty">No slices to measure — ${dim.toLowerCase()} 0 is excluded, so select at least one ${dim.toLowerCase()} 1+ and an eidolon range.</div>`;
     return;
   }
   const slices = metricSlices(filteredData);
+  setMetricsAverage(metricAverages(slices));
   if (slices.length === 0) {
     strip.innerHTML = `<div class="metrics-empty">No slices to measure — ${dim.toLowerCase()} 0 is excluded, so select at least one ${dim.toLowerCase()} 1+ and an eidolon range.</div>`;
     return;

@@ -7,7 +7,16 @@
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
     padding: 12px 14px 13px; margin-bottom: 18px; box-shadow: 0 4px 30px rgba(0,0,0,0.28);
   }
-  .metrics-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .metrics-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 0; }
+  .metrics-panel.open .metrics-head { margin-bottom: 10px; }
+  .metrics-toggle {
+    display: inline-flex; align-items: center; gap: 6px; background: none; border: none;
+    padding: 0; cursor: pointer; color: inherit; font: inherit;
+  }
+  .metrics-toggle:hover .metrics-title { color: var(--accent2); }
+  .metrics-caret { color: var(--accent); font-size: 11px; display: inline-block; transition: transform 0.15s; }
+  .metrics-panel.open .metrics-caret { transform: rotate(90deg); }
+  .metrics-body[hidden] { display: none; }
   .metrics-title {
     font-family: 'Rajdhani', sans-serif; font-size: 15px; font-weight: 700;
     letter-spacing: 0.08em; text-transform: uppercase; color: var(--text);
@@ -62,4 +71,21 @@
   .metrics-empty {
     font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3);
     padding: 4px 2px 6px;
+  }
+  /* ── Header average chip: mean of every slice's metrics ── */
+  .metrics-avg {
+    display: flex; align-items: center; gap: 16px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 6px; padding: 7px 14px;
+  }
+  .metrics-avg-item { text-align: center; min-width: 58px; }
+  .metrics-avg-val {
+    display: block; line-height: 1; font-family: 'Rajdhani', sans-serif;
+    font-size: 20px; font-weight: 700;
+  }
+  .metrics-avg-val.h    { color: var(--teal); }
+  .metrics-avg-val.hhi  { color: var(--gold); }
+  .metrics-avg-val.gini { color: var(--purple); }
+  .metrics-avg-lbl {
+    font-size: 9px; color: var(--text3); text-transform: uppercase;
+    letter-spacing: 0.08em; margin-top: 3px; white-space: nowrap;
   }

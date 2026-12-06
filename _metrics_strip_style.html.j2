@@ -1,0 +1,47 @@
+  /* ── Distribution metrics strip — Shannon entropy / HHI / strength Gini ──
+     Formulas mirror HHI.sql / "HHI arche.sql"; values are recomputed in the
+     browser after every filter change, one card per node|floor × eidolon
+     range slice (node/floor 0 excluded, like the SQL's `WHERE node != 0`). */
+  .metrics-panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px 13px; margin-bottom: 18px; box-shadow: 0 4px 30px rgba(0,0,0,0.28);
+  }
+  .metrics-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .metrics-title {
+    font-family: 'Rajdhani', sans-serif; font-size: 15px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--text);
+  }
+  .metrics-title::before { content: '◫'; color: var(--accent); margin-right: 6px; font-size: 12px; }
+  .metrics-hint {
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text3);
+    letter-spacing: 0.04em;
+  }
+  .metrics-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 3px; }
+  .metric-card {
+    flex: 0 0 auto; min-width: 254px; background: var(--bg2);
+    border: 1px solid var(--border2); border-radius: 8px; padding: 9px 11px 8px;
+  }
+  .metric-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .metric-dim {
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text2);
+  }
+  .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .metric { display: flex; flex-direction: column; gap: 2px; }
+  .metric-val { font-family: 'Rajdhani', sans-serif; font-size: 21px; font-weight: 700; line-height: 1; }
+  .metric-val.h    { color: var(--teal); }
+  .metric-val.hhi  { color: var(--gold); }
+  .metric-val.gini { color: var(--purple); }
+  .metric-lbl {
+    font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;
+  }
+  .metric-lbl em { font-style: normal; color: var(--muted); }
+  .metric-foot {
+    margin-top: 7px; padding-top: 6px; border-top: 1px dashed var(--border);
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text3);
+  }
+  .metrics-empty {
+    font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3);
+    padding: 4px 2px 6px;
+  }

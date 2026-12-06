@@ -258,6 +258,7 @@
 
 {% include "_version_switch_style.html.j2" %}
   {% include "_column_filter_style.html.j2" %}
+  {% include "_metrics_strip_style.html.j2" %}
   {% include "_distribution_modal_style.html.j2" %}
   {% include "_site_nav_style.html.j2" %}
   {% include "_state_save_style.html.j2" %}
@@ -281,6 +282,8 @@
 {% include "_version_switch_html.html.j2" %}
     </div>
   </div>
+
+  {% include "_metrics_strip_html.html.j2" %}
 
   <div class="controls">
 
@@ -491,6 +494,7 @@ function recompute() {
   });
 
   updateMeta();
+  renderMetrics();
   renderViewport();
 }
 
@@ -1075,6 +1079,8 @@ async function initializeApp() {
 </script>
 {% include "_column_filter_script.html.j2" %}
 {% include "_distribution_modal_script.html.j2" %}
+{% set metrics_entity_field = 'Team' %}{% set metrics_entity_label = 'Teams' %}
+{% include "_metrics_strip_script.html.j2" %}
 <script>
 ColumnFilter.attach('#mainTable', () => RAW_DATA, recompute);
 initializeApp();

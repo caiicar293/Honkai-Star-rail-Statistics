@@ -294,6 +294,53 @@
     padding: 3px 10px; font-family: 'Share Tech Mono', monospace; font-size: 10.5px; cursor: pointer;
   }
   .af-chip-clearall:hover { border-color: var(--red); color: var(--red); }
+    /* ── Distribution metrics strip — Shannon entropy / HHI / strength Gini ──
+     Formulas mirror HHI.sql / "HHI arche.sql"; values are recomputed in the
+     browser after every filter change, one card per node|floor × eidolon
+     range slice (node/floor 0 excluded, like the SQL's `WHERE node != 0`). */
+  .metrics-panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px 13px; margin-bottom: 18px; box-shadow: 0 4px 30px rgba(0,0,0,0.28);
+  }
+  .metrics-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .metrics-title {
+    font-family: 'Rajdhani', sans-serif; font-size: 15px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--text);
+  }
+  .metrics-title::before { content: '◫'; color: var(--accent); margin-right: 6px; font-size: 12px; }
+  .metrics-hint {
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text3);
+    letter-spacing: 0.04em;
+  }
+  .metrics-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 3px; }
+  .metric-card {
+    flex: 0 0 auto; min-width: 254px; background: var(--bg2);
+    border: 1px solid var(--border2); border-radius: 8px; padding: 9px 11px 8px;
+  }
+  .metric-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .metric-dim {
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text2);
+  }
+  .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .metric { display: flex; flex-direction: column; gap: 2px; }
+  .metric-val { font-family: 'Rajdhani', sans-serif; font-size: 21px; font-weight: 700; line-height: 1; }
+  .metric-val.h    { color: var(--teal); }
+  .metric-val.hhi  { color: var(--gold); }
+  .metric-val.gini { color: var(--purple); }
+  .metric-lbl {
+    font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;
+  }
+  .metric-lbl em { font-style: normal; color: var(--muted); }
+  .metric-foot {
+    margin-top: 7px; padding-top: 6px; border-top: 1px dashed var(--border);
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text3);
+  }
+  .metrics-empty {
+    font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3);
+    padding: 4px 2px 6px;
+  }
     /* ── Distribution Modal ─────────────────────────────────────────────── */
   .dist-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 4px;
@@ -614,6 +661,16 @@
     </div>
   </div>
 
+  <!-- Distribution metrics: Shannon entropy / HHI / strength Gini, one card per
+     floor × eidolon range slice (node/floor 0 excluded). -->
+<div class="metrics-panel">
+  <div class="metrics-head">
+    <span class="metrics-title">Distribution Metrics</span>
+    <span class="metrics-hint">Shannon entropy · HHI · strength Gini — per floor × eidolon range, floor 0 excluded, recomputed after filters</span>
+  </div>
+  <div class="metrics-strip" id="metricsStrip"><div class="metrics-empty">Loading…</div></div>
+</div>
+
   <div class="controls">
 
     <!-- Node / Floor dimension filter — label and values injected by Python -->
@@ -803,6 +860,7 @@ function recompute() {
   });
 
   updateMeta();
+  renderMetrics();
   document.querySelector('.table-scroll').scrollTop = 0;
   renderViewport();
 }
@@ -1969,6 +2027,124 @@ const ColumnFilter = (() => {
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal(); });
 })();
+</script>
+
+<script>
+// ── Distribution metrics strip ────────────────────────────────────────────
+// Shannon entropy (nats), Herfindahl–Hirschman index (HHI) and strength Gini
+// for each (floor × eidolon range) slice of the *filtered* rows.
+// Formulas mirror HHI.sql / "HHI arche.sql":
+//     p_i        = samples_i / Σ samples
+//     entropy    = -Σ p_i · ln p_i
+//     HHI        =  Σ p_i²
+//     strength   = (2 · Σ i·samples_i) / (N · Σ samples) − (N + 1) / N
+//                  samples sorted ascending (ties by name), i = 1…N
+// Floor 0 is the "all floors" catch-all in the source tables, so it
+// is skipped here exactly like the `WHERE node != 0` clause in the SQL.
+const METRICS_ENTITY_FIELD = 'Archetype_Core';
+const METRICS_ENTITY_LABEL = 'Archetypes';
+
+function metricsDimLabel() {
+  return (typeof DIM_LABEL === 'string' && DIM_LABEL) ? DIM_LABEL : 'Node';
+}
+
+function metricSamples(r) {
+  const n = Number(r && r.Samples);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function computeSliceMetrics(rows) {
+  const usable = rows.filter(r => metricSamples(r) > 0);
+  const n = usable.length;
+  const total = usable.reduce((s, r) => s + metricSamples(r), 0);
+  if (n === 0 || total <= 0) return null;
+
+  let entropy = 0, hhi = 0;
+  usable.forEach(r => {
+    const p = metricSamples(r) / total;
+    entropy -= p * Math.log(p);
+    hhi     += p * p;
+  });
+
+  let strengthGini = 0;
+  if (n > 1) {
+    const ranked = usable.slice().sort((a, b) =>
+      metricSamples(a) - metricSamples(b) ||
+      String(a[METRICS_ENTITY_FIELD] ?? '').localeCompare(String(b[METRICS_ENTITY_FIELD] ?? ''))
+    );
+    let weighted = 0;
+    ranked.forEach((r, i) => { weighted += (i + 1) * metricSamples(r); });
+    strengthGini = (2 * weighted) / (n * total) - (n + 1) / n;
+  }
+
+  return {
+    entropy,
+    hhi,
+    strengthGini,
+    samples:  total,
+    entities: new Set(usable.map(r => r[METRICS_ENTITY_FIELD])).size,
+    rows:     n,
+  };
+}
+
+function metricSlices(rows) {
+  const groups = new Map();
+  rows.forEach(r => {
+    const dim = Number(r.dim_key);
+    if (!Number.isFinite(dim) || dim === 0) return; // node/floor 0 excluded
+    const at   = Number(r.at_eidolon_level);
+    const upto = Number(r.up_to_eidolon_level);
+    const key  = `${dim}|${at}|${upto}`;
+    if (!groups.has(key)) groups.set(key, { dim, at, upto, rows: [] });
+    groups.get(key).rows.push(r);
+  });
+  return [...groups.values()]
+    .map(g => ({ ...g, metrics: computeSliceMetrics(g.rows) }))
+    .filter(g => g.metrics)
+    .sort((a, b) => a.dim - b.dim || a.at - b.at || a.upto - b.upto);
+}
+
+function metricCardHTML(slice) {
+  const m    = slice.metrics;
+  const dim  = metricsDimLabel();
+  const full = (typeof DIM_GROUP_LABELS !== 'undefined' && DIM_GROUP_LABELS[slice.dim])
+    ? String(DIM_GROUP_LABELS[slice.dim])
+    : `${dim} ${slice.dim}`;
+  const badgeCls = (typeof eidCls === 'function')
+    ? eidCls(slice.at, slice.upto)
+    : `eid-range-badge at${slice.at}`;
+  const badgeTxt = (typeof eidLabel === 'function')
+    ? eidLabel(slice.at, slice.upto)
+    : `E${slice.at}→${slice.upto}`;
+  return `<div class="metric-card" title="${full}">
+    <div class="metric-card-head">
+      <span class="metric-dim">${dim} ${slice.dim}</span>
+      <span class="${badgeCls}">${badgeTxt}</span>
+    </div>
+    <div class="metric-grid">
+      <div class="metric"><span class="metric-val h">${m.entropy.toFixed(3)}</span><span class="metric-lbl">Shannon H <em>nats</em></span></div>
+      <div class="metric"><span class="metric-val hhi">${m.hhi.toFixed(4)}</span><span class="metric-lbl">HHI</span></div>
+      <div class="metric"><span class="metric-val gini">${m.strengthGini.toFixed(3)}</span><span class="metric-lbl">Strength Gini</span></div>
+    </div>
+    <div class="metric-foot">${m.entities.toLocaleString()} ${METRICS_ENTITY_LABEL.toLowerCase()} · ${Math.round(m.samples).toLocaleString()} samples</div>
+  </div>`;
+}
+
+function renderMetrics() {
+  const strip = document.getElementById('metricsStrip');
+  if (!strip) return;
+  const dim = metricsDimLabel();
+  if (!Array.isArray(filteredData) || filteredData.length === 0) {
+    strip.innerHTML = `<div class="metrics-empty">No slices to measure — ${dim.toLowerCase()} 0 is excluded, so select at least one ${dim.toLowerCase()} 1+ and an eidolon range.</div>`;
+    return;
+  }
+  const slices = metricSlices(filteredData);
+  if (slices.length === 0) {
+    strip.innerHTML = `<div class="metrics-empty">No slices to measure — ${dim.toLowerCase()} 0 is excluded, so select at least one ${dim.toLowerCase()} 1+ and an eidolon range.</div>`;
+    return;
+  }
+  strip.innerHTML = slices.map(metricCardHTML).join('');
+}
 </script>
 <script>
 ColumnFilter.attach('#mainTable', () => RAW_DATA, recompute);

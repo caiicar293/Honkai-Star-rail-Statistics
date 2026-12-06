@@ -392,10 +392,11 @@
     padding: 3px 10px; font-family: 'Share Tech Mono', monospace; font-size: 10.5px; cursor: pointer;
   }
   .af-chip-clearall:hover { border-color: var(--red); color: var(--red); }
-    /* ── Distribution metrics strip — Shannon entropy / HHI / strength Gini ──
+    /* ── Distribution metrics — Shannon entropy / HHI / strength Gini ──
      Formulas mirror HHI.sql / "HHI arche.sql"; values are recomputed in the
-     browser after every filter change, one card per node|floor × eidolon
-     range slice (node/floor 0 excluded, like the SQL's `WHERE node != 0`). */
+     browser after every filter change. Laid out as a pivot table: one column
+     per node/floor (node/floor 0 excluded, like the SQL's `WHERE node != 0`)
+     and one row per eidolon range. */
   .metrics-panel {
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
     padding: 12px 14px 13px; margin-bottom: 18px; box-shadow: 0 4px 30px rgba(0,0,0,0.28);
@@ -410,15 +411,32 @@
     font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text3);
     letter-spacing: 0.04em;
   }
-  .metrics-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 3px; }
-  .metric-card {
-    flex: 0 0 auto; min-width: 254px; background: var(--bg2);
-    border: 1px solid var(--border2); border-radius: 8px; padding: 9px 11px 8px;
+  /* Sized by the script to exactly one row (+ header): extra eidolon ranges
+     scroll vertically instead of growing the panel. */
+  .metrics-scroll { overflow: auto; padding-bottom: 3px; }
+  .metrics-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+  .metrics-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+  .metrics-table { border-collapse: separate; border-spacing: 8px 7px; min-width: 100%; }
+  .metrics-table thead th {
+    position: sticky; top: 0; z-index: 2; background: var(--panel);
+    text-align: left; vertical-align: bottom; padding: 0 0 2px;
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 400;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); white-space: nowrap;
   }
-  .metric-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  .metric-dim {
-    font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 0.12em;
-    text-transform: uppercase; color: var(--text2);
+  .metrics-table thead th.metrics-corner { color: var(--text3); }
+  .metrics-table col.metrics-row-col { width: 1%; }
+  .metrics-table tbody th {
+    text-align: left; vertical-align: middle; padding: 0 2px 0 0; white-space: nowrap;
+    font-weight: 400;
+  }
+  .metric-cell {
+    min-width: 238px; max-width: 300px; background: var(--bg2);
+    border: 1px solid var(--border2); border-radius: 8px; padding: 8px 10px 7px;
+  }
+  .metric-cell.is-empty { background: transparent; border-style: dashed; opacity: 0.55; }
+  .metric-cell.is-empty .metric-none {
+    display: block; font-family: 'Share Tech Mono', monospace; font-size: 11px;
+    color: var(--text3); padding: 12px 0; text-align: center;
   }
   .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .metric { display: flex; flex-direction: column; gap: 2px; }
@@ -759,12 +777,12 @@
     </div>
   </div>
 
-  <!-- Distribution metrics: Shannon entropy / HHI / strength Gini, one card per
-     floor × eidolon range slice (node/floor 0 excluded). -->
+  <!-- Distribution metrics: Shannon entropy / HHI / strength Gini in a pivot table
+     (one column per floor, one row per eidolon range; floor 0 excluded). -->
 <div class="metrics-panel">
   <div class="metrics-head">
     <span class="metrics-title">Distribution Metrics</span>
-    <span class="metrics-hint">Shannon entropy · HHI · strength Gini — per floor × eidolon range, floor 0 excluded, recomputed after filters</span>
+    <span class="metrics-hint">Shannon entropy · HHI · strength Gini — one column per floor, one row per eidolon range, floor 0 excluded, recomputed after filters</span>
   </div>
   <div class="metrics-strip" id="metricsStrip"><div class="metrics-empty">Loading…</div></div>
 </div>
@@ -2423,10 +2441,11 @@ const ColumnFilter = (() => {
 </script>
 
 <script>
-// ── Distribution metrics strip ────────────────────────────────────────────
+// ── Distribution metrics table ────────────────────────────────────────────
 // Shannon entropy (nats), Herfindahl–Hirschman index (HHI) and strength Gini
-// for each (floor × eidolon range) slice of the *filtered* rows.
-// Formulas mirror HHI.sql / "HHI arche.sql":
+// for each (floor × eidolon range) slice of the *filtered* rows,
+// laid out as a pivot table: one column per floor, one row per
+// eidolon range. Formulas mirror HHI.sql / "HHI arche.sql":
 //     p_i        = samples_i / Σ samples
 //     entropy    = -Σ p_i · ln p_i
 //     HHI        =  Σ p_i²
@@ -2497,23 +2516,22 @@ function metricSlices(rows) {
     .sort((a, b) => a.dim - b.dim || a.at - b.at || a.upto - b.upto);
 }
 
-function metricCardHTML(slice) {
-  const m    = slice.metrics;
-  const dim  = metricsDimLabel();
-  const full = (typeof DIM_GROUP_LABELS !== 'undefined' && DIM_GROUP_LABELS[slice.dim])
-    ? String(DIM_GROUP_LABELS[slice.dim])
-    : `${dim} ${slice.dim}`;
-  const badgeCls = (typeof eidCls === 'function')
-    ? eidCls(slice.at, slice.upto)
-    : `eid-range-badge at${slice.at}`;
-  const badgeTxt = (typeof eidLabel === 'function')
-    ? eidLabel(slice.at, slice.upto)
-    : `E${slice.at}→${slice.upto}`;
-  return `<div class="metric-card" title="${full}">
-    <div class="metric-card-head">
-      <span class="metric-dim">${dim} ${slice.dim}</span>
-      <span class="${badgeCls}">${badgeTxt}</span>
-    </div>
+// Pivot the slices: columns = dim values (sorted), rows = eidolon ranges (sorted).
+function metricPivot(slices) {
+  const dims   = [...new Set(slices.map(s => s.dim))].sort((a, b) => a - b);
+  const rowMap = new Map();
+  slices.forEach(s => {
+    const key = `${s.at}|${s.upto}`;
+    if (!rowMap.has(key)) rowMap.set(key, { at: s.at, upto: s.upto, cells: new Map() });
+    rowMap.get(key).cells.set(s.dim, s.metrics);
+  });
+  const rows = [...rowMap.values()].sort((a, b) => a.at - b.at || a.upto - b.upto);
+  return { dims, rows };
+}
+
+function metricCellHTML(m) {
+  if (!m) return '<div class="metric-cell is-empty"><span class="metric-none">No data</span></div>';
+  return `<div class="metric-cell">
     <div class="metric-grid">
       <div class="metric"><span class="metric-val h">${m.entropy.toFixed(3)}</span><span class="metric-lbl">Shannon H <em>nats</em></span></div>
       <div class="metric"><span class="metric-val hhi">${m.hhi.toFixed(4)}</span><span class="metric-lbl">HHI</span></div>
@@ -2521,6 +2539,51 @@ function metricCardHTML(slice) {
     </div>
     <div class="metric-foot">${m.entities.toLocaleString()} ${METRICS_ENTITY_LABEL.toLowerCase()} · ${Math.round(m.samples).toLocaleString()} samples</div>
   </div>`;
+}
+
+function metricTableHTML(pivot) {
+  const dim = metricsDimLabel();
+  const head = pivot.dims.map(d => {
+    const full = (typeof DIM_GROUP_LABELS !== 'undefined' && DIM_GROUP_LABELS[d])
+      ? String(DIM_GROUP_LABELS[d])
+      : `${dim} ${d}`;
+    return `<th scope="col" title="${full}">${dim} ${d}</th>`;
+  }).join('');
+
+  const colgroup = `<colgroup><col class="metrics-row-col">${pivot.dims.map(() => '<col>').join('')}</colgroup>`;
+
+  const body = pivot.rows.map(row => {
+    const badgeCls = (typeof eidCls === 'function')
+      ? eidCls(row.at, row.upto)
+      : `eid-range-badge at${row.at}`;
+    const badgeTxt = (typeof eidLabel === 'function')
+      ? eidLabel(row.at, row.upto)
+      : `E${row.at}→${row.upto}`;
+    const cells = pivot.dims.map(d => `<td>${metricCellHTML(row.cells.get(d))}</td>`).join('');
+    return `<tr><th scope="row"><span class="${badgeCls}">${badgeTxt}</span></th>${cells}</tr>`;
+  }).join('');
+
+  return `<div class="metrics-scroll">
+  <table class="metrics-table">
+    ${colgroup}
+    <thead><tr><th scope="col" class="metrics-corner">Eidolon range</th>${head}</tr></thead>
+    <tbody>${body}</tbody>
+  </table>
+</div>`;
+}
+
+// Clamp the scroll box to one row of cells (plus the sticky header) so extra
+// eidolon ranges scroll instead of stretching the panel.
+function sizeMetricsTable(strip) {
+  const box   = strip.querySelector('.metrics-scroll');
+  if (!box) return;
+  const table = box.querySelector('.metrics-table');
+  const row   = table && table.querySelector('tbody tr');
+  if (!row) { box.style.maxHeight = ''; return; }
+  const head  = table.querySelector('thead');
+  const headH = head ? head.offsetHeight : 0;
+  const rowH  = row.offsetHeight;
+  if (rowH > 0) box.style.maxHeight = `${headH + rowH + 9}px`;
 }
 
 function renderMetrics() {
@@ -2536,7 +2599,8 @@ function renderMetrics() {
     strip.innerHTML = `<div class="metrics-empty">No slices to measure — ${dim.toLowerCase()} 0 is excluded, so select at least one ${dim.toLowerCase()} 1+ and an eidolon range.</div>`;
     return;
   }
-  strip.innerHTML = slices.map(metricCardHTML).join('');
+  strip.innerHTML = metricTableHTML(metricPivot(slices));
+  sizeMetricsTable(strip);
 }
 </script>
 <script>

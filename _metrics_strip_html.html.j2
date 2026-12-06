@@ -1,9 +1,9 @@
-<!-- Distribution metrics: Shannon entropy / HHI / strength Gini, one card per
-     {{ dim_label|lower }} × eidolon range slice (node/floor 0 excluded). -->
+<!-- Distribution metrics: Shannon entropy / HHI / strength Gini in a pivot table
+     (one column per {{ dim_label|lower }}, one row per eidolon range; {{ dim_label|lower }} 0 excluded). -->
 <div class="metrics-panel">
   <div class="metrics-head">
     <span class="metrics-title">Distribution Metrics</span>
-    <span class="metrics-hint">Shannon entropy · HHI · strength Gini — per {{ dim_label|lower }} × eidolon range, {{ dim_label|lower }} 0 excluded, recomputed after filters</span>
+    <span class="metrics-hint">Shannon entropy · HHI · strength Gini — one column per {{ dim_label|lower }}, one row per eidolon range, {{ dim_label|lower }} 0 excluded, recomputed after filters</span>
   </div>
   <div class="metrics-strip" id="metricsStrip"><div class="metrics-empty">Loading…</div></div>
 </div>

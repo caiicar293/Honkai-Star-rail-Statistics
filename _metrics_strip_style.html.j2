@@ -1,7 +1,8 @@
-  /* ── Distribution metrics strip — Shannon entropy / HHI / strength Gini ──
+  /* ── Distribution metrics — Shannon entropy / HHI / strength Gini ──
      Formulas mirror HHI.sql / "HHI arche.sql"; values are recomputed in the
-     browser after every filter change, one card per node|floor × eidolon
-     range slice (node/floor 0 excluded, like the SQL's `WHERE node != 0`). */
+     browser after every filter change. Laid out as a pivot table: one column
+     per node/floor (node/floor 0 excluded, like the SQL's `WHERE node != 0`)
+     and one row per eidolon range. */
   .metrics-panel {
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
     padding: 12px 14px 13px; margin-bottom: 18px; box-shadow: 0 4px 30px rgba(0,0,0,0.28);
@@ -16,15 +17,32 @@
     font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text3);
     letter-spacing: 0.04em;
   }
-  .metrics-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 3px; }
-  .metric-card {
-    flex: 0 0 auto; min-width: 254px; background: var(--bg2);
-    border: 1px solid var(--border2); border-radius: 8px; padding: 9px 11px 8px;
+  /* Sized by the script to exactly one row (+ header): extra eidolon ranges
+     scroll vertically instead of growing the panel. */
+  .metrics-scroll { overflow: auto; padding-bottom: 3px; }
+  .metrics-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+  .metrics-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+  .metrics-table { border-collapse: separate; border-spacing: 8px 7px; min-width: 100%; }
+  .metrics-table thead th {
+    position: sticky; top: 0; z-index: 2; background: var(--panel);
+    text-align: left; vertical-align: bottom; padding: 0 0 2px;
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 400;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); white-space: nowrap;
   }
-  .metric-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  .metric-dim {
-    font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 0.12em;
-    text-transform: uppercase; color: var(--text2);
+  .metrics-table thead th.metrics-corner { color: var(--text3); }
+  .metrics-table col.metrics-row-col { width: 1%; }
+  .metrics-table tbody th {
+    text-align: left; vertical-align: middle; padding: 0 2px 0 0; white-space: nowrap;
+    font-weight: 400;
+  }
+  .metric-cell {
+    min-width: 238px; max-width: 300px; background: var(--bg2);
+    border: 1px solid var(--border2); border-radius: 8px; padding: 8px 10px 7px;
+  }
+  .metric-cell.is-empty { background: transparent; border-style: dashed; opacity: 0.55; }
+  .metric-cell.is-empty .metric-none {
+    display: block; font-family: 'Share Tech Mono', monospace; font-size: 11px;
+    color: var(--text3); padding: 12px 0; text-align: center;
   }
   .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .metric { display: flex; flex-direction: column; gap: 2px; }

@@ -1416,6 +1416,7 @@ class HonkaiStatistics_Legacy_Batch:
         self.d6 = (
             self.d2
             .rename({"Consequent3": "Consequent", "duo": "Antecedent"})
+            .filter(pl.col("Consequent").list.len() == 2)
             .with_columns([
                 pl.col("Consequent").list.join(","),
                 pl.col("Antecedent").list.join(","),

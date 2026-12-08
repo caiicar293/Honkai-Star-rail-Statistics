@@ -596,7 +596,7 @@ class HonkaiStatistics_V2_Pure_fiction_Batch:
         
 
         self.d5 = self.result.with_columns(Consequent = pl.col("Consequent").list.set_symmetric_difference(pl.concat_list("team_key"))).filter(pl.col("Consequent").list.len() == 3).with_columns(pl.col("Consequent").list.join(",")).drop(["archetype_key","Points"]).rename({"team_key":"Antecedent"})
-        self.d6 = self.d2.rename({"Consequent3":"Consequent","duo":"Antecedent"}).with_columns(pl.col("Consequent").list.join(","),pl.col("Antecedent").list.join(",")).drop(["Points"])
+        self.d6 = self.d2.rename({"Consequent3":"Consequent","duo":"Antecedent"}).filter(pl.col("Consequent").list.len() == 2).with_columns(pl.col("Consequent").list.join(","),pl.col("Antecedent").list.join(",")).drop(["Points"])
         # Swap both the data and column names, keeping any other columns intact
         
         if self.node == "all":

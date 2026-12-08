@@ -54,7 +54,7 @@ async def list_tools() -> list[types.Tool]:
         ),
         types.Tool(
             name="describe_table",
-            description="Show the columns and data types for a specific table.",
+            description="Show the columns and data types for a specific table. Call get_database_guide first.",
             inputSchema={
                 "type": "object",
                 "properties": {

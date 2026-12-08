@@ -631,7 +631,7 @@ class HonkaiDataPlatform:
             scraper = self._build_modern_scraper(cfg, v, e, f, n)
         except Exception as ex:
             print(f"  !!! Scraper init failed: {ex}")
-            return
+            raise
 
         prefix = cfg["prefix"]
 
@@ -676,7 +676,7 @@ class HonkaiDataPlatform:
             scraper = self._build_legacy_scraper(cfg, v, f, n)
         except Exception as ex:
             print(f"  !!! Scraper init failed: {ex}")
-            return
+            raise
 
         prefix = cfg["prefix"]
         

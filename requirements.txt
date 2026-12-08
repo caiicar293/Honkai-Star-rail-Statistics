@@ -1,0 +1,39 @@
+# HSR pipeline — draft requirements.txt
+# Generated from the Dec 8, 2026 real-data test venv (Python 3.12.3),
+# which ran MOC 1.0.3 and 4.6.4 successfully.
+# CI (.github/workflows/build-frontend.yml) uses Python 3.11, so verify
+# these pins install on 3.11 before merging — do not assume 3.12 pins
+# transfer verbatim.
+#
+# How to use it:
+#   python -m venv .venv && source .venv/bin/activate
+#   pip install --upgrade pip
+#   pip install -r requirements.txt
+# And in build-frontend.yml, replace the inline install with:
+#   pip install -r requirements.txt
+# (then setup-python can also use `cache: pip`, which it currently
+# deliberately does not, because there is no requirements file to key on.)
+
+# Core pipeline — the CI inline list, now pinned to the tested versions
+duckdb==2.0.1
+polars==2.2.0
+jinja2==3.1.6
+python-dotenv==1.2.4
+orjson==3.13.0
+brotli==1.2.1
+numpy==2.5.5
+pandas==3.1.2
+rustworkx==0.18.1
+huggingface_hub==2.6.0
+
+# Missing from the CI list, found live on Dec 8 on a fresh machine
+matplotlib==3.11.2  # imported at the top of Appearance_rate_V2_batch.py
+pyarrow==26.0.1     # needed by DuckDB's .pl() conversion; its absence
+                    # failed silently with an empty DB and exit 0
+
+# Legacy / old scripts only — NOT needed for the V2 batch pipeline.
+# networkx and requests are imported only by the old V1
+# Appearance_rate.py / Appearance_rate_anomaly.py.
+# Uncomment if you still run those:
+# networkx
+# requests

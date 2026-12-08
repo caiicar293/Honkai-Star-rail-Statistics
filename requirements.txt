@@ -1,18 +1,16 @@
 # HSR pipeline — draft requirements.txt
 # Generated from the Dec 8, 2026 real-data test venv (Python 3.12.3),
 # which ran MOC 1.0.3 and 4.6.4 successfully.
-# CI (.github/workflows/build-frontend.yml) uses Python 3.11, so verify
-# these pins install on 3.11 before merging — do not assume 3.12 pins
-# transfer verbatim.
+# CI (.github/workflows/build-frontend.yml) uses Python 3.11, and all pins
+# were verified against 3.11 via PyPI metadata on Dec 8, 2026.
+# numpy is pinned to 2.4.0 because numpy 2.5.5 requires Python >= 3.12.
 #
 # How to use it:
 #   python -m venv .venv && source .venv/bin/activate
 #   pip install --upgrade pip
 #   pip install -r requirements.txt
-# And in build-frontend.yml, replace the inline install with:
-#   pip install -r requirements.txt
-# (then setup-python can also use `cache: pip`, which it currently
-# deliberately does not, because there is no requirements file to key on.)
+# CI installs from this file (see build-frontend.yml) and setup-python
+# caches pip on it.
 
 # Core pipeline — the CI inline list, now pinned to the tested versions
 duckdb==2.0.1
@@ -21,7 +19,7 @@ jinja2==3.1.6
 python-dotenv==1.2.4
 orjson==3.13.0
 brotli==1.2.1
-numpy==2.5.5
+numpy==2.4.0  # 2.5.5 requires Python >= 3.12; CI runs 3.11
 pandas==3.1.2
 rustworkx==0.18.1
 huggingface_hub==2.6.0

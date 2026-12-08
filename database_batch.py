@@ -471,14 +471,15 @@ class HonkaiDataPlatform:
             (self._standardize(scraper.get_trios_stats(), db_mode, v, e, f_out, n, era, force_floor=force_floor), f"{prefix}_stats_trios"),
             (self._standardize(scraper.get_quos_stats(), db_mode, v, e, f_out, n, era, force_floor=force_floor), f"{prefix}_stats_quos"),
             (self._standardize(scraper.plot_statistics_all(cumulative=True, output=False), db_mode, v, e, f_out, n, era, force_floor=force_floor), f"{prefix}_stats_distributions"),
+            (self._standardize(scraper.display_top_gear(), db_mode, v, e, f_out, n, era, force_floor=force_floor), f"{prefix}_stats_gear_usage")
         ]
 
         if is_anomaly_family:
             combined_trigger = f in (0, "all")
-            gear_trigger     = f in (0, 4, "all")
+      
         else:
             combined_trigger = n in (0, "all")
-            gear_trigger     = n in (0, "all")
+        
 
         if combined_trigger:
             label  = "Both" if not is_anomaly_family else None
@@ -490,11 +491,7 @@ class HonkaiDataPlatform:
                 (self._standardize(scraper.plot_statistics_all_combined(cumulative=True, output=False), db_mode, v, e, f_out, label, era, force_floor=force_floor), f"{prefix}_stats_{suffix}_distributions"),
             ])
 
-        if gear_trigger:
-            print(f"  [MODERN] Gear for {mode} v={v} e={e}")
-            modern_saves.append(
-                (self._standardize(scraper.display_top_gear(), db_mode, v, e, f_out, n, era, force_floor=force_floor), f"{prefix}_stats_gear_usage")
-            )
+        
 
         return modern_saves
 
@@ -647,14 +644,15 @@ class HonkaiDataPlatform:
             (self._standardize(scraper.get_trios_stats(), db_mode, v, e, f_out, n, era, force_floor=force_floor), f"{prefix}_stats_trios"),
             (self._standardize(scraper.get_quos_stats(), db_mode, v, e, f_out, n, era, force_floor=force_floor), f"{prefix}_stats_quos"),
             (self._standardize(scraper.plot_statistics_all(cumulative=True, output=False), db_mode, v, e, f_out, n, era, force_floor=force_floor), f"{prefix}_stats_distributions"),
+            (self._standardize(scraper.display_top_gear(), db_mode, v, e, f_out, n, era, force_floor=force_floor), f"{prefix}_stats_gear_usage")
         ]
 
         if is_anomaly_family:
             combined_trigger = f in (0, "all")
-            gear_trigger     = f in (0, 4, "all")
+          
         else:
             combined_trigger = n in (0, "all")
-            gear_trigger     = n in (0, "all")
+        
 
         if combined_trigger:
             label  = "Both" if not is_anomaly_family else None
@@ -666,11 +664,6 @@ class HonkaiDataPlatform:
                 (self._standardize(scraper.plot_statistics_all_combined(cumulative=True, output=False), db_mode, v, e, f_out, label, era, force_floor=force_floor), f"{prefix}_stats_{suffix}_distributions"),
             ])
 
-        if gear_trigger:
-            print(f"  [MODERN] Gear for {mode} v={v} e={e}")
-            modern_saves.append(
-                (self._standardize(scraper.display_top_gear(), db_mode, v, e, f_out, n, era, force_floor=force_floor), f"{prefix}_stats_gear_usage")
-            )
 
         self._db_save_batch(conn, modern_saves)
 
@@ -686,7 +679,7 @@ class HonkaiDataPlatform:
             return
 
         prefix = cfg["prefix"]
-        n = None
+        
 
         legacy_saves = [
             (self._standardize(scraper.get_char_df(), mode, v, e, f, n, era, is_char=True), "character_stats"),
@@ -696,6 +689,7 @@ class HonkaiDataPlatform:
             (self._standardize(scraper.get_trios_stats(), mode, v, e, f, n, era), f"{prefix}_stats_trios"),
             (self._standardize(scraper.get_quos_stats(), mode, v, e, f, n, era), f"{prefix}_stats_quos"),
             (self._standardize(scraper.plot_statistics_all(output=False), mode, v, e, f, n, era), f"{prefix}_stats_distributions"),
+            (self._standardize(scraper.display_top_gear(), mode, v, e, f, n, era), f"{prefix}_stats_gear_usage")
         ]
 
         if n == 0 or v == "all" or n == "all":
@@ -708,11 +702,7 @@ class HonkaiDataPlatform:
                 (self._standardize(scraper.plot_statistics_all_combined(output=False), mode, v, e, f, label, era), f"{prefix}_stats_{suffix}_distributions"),
             ])
 
-        if n == 0 or v == "all" or n == "all":
-            print(f"  [LEGACY] Gear for {mode} v{v}")
-            legacy_saves.append(
-                (self._standardize(scraper.display_top_gear(), mode, v, e, f, n, era), f"{prefix}_stats_gear_usage")
-            )
+        
 
         self._db_save_batch(conn, legacy_saves)
 
@@ -1087,4 +1077,4 @@ class HonkaiDataPlatform:
 
 if __name__ == "__main__":
     platform = HonkaiDataPlatform()
-    platform.orchestrate_update(target_mode='Anomaly', run_cost=True, sort_tables=False, modern_strategy="per_version", run_builds=False, do_legacy=False)
+    platform.orchestrate_update(target_version= "4.6.4", run_cost=False, sort_tables=False, modern_strategy="per_version", run_builds=False, do_legacy=True)

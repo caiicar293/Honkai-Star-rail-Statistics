@@ -28,6 +28,7 @@ Fully quit and relaunch Claude Desktop. The MCP server will appear in your tools
 ## Available Tools (what Claude can do)
 | Tool | What it does |
 |---|---|
+| `get_database_guide` | Returns `DUCKDB_GUIDE.md` — read this first, every session, before querying |
 | `list_tables` | Shows all tables in the DB |
 | `describe_table` | Shows columns + types for a table |
 | `query` | Runs any SELECT query, returns up to 500 rows |

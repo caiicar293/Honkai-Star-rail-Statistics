@@ -1,0 +1,148 @@
+  /* ── Shared character picker ─────────────────────────────────────────────
+     Unlimited include/exclude chips + searchable character grid, used by
+     Teams, By-Cost Teams, and Trends (see _char_picker_script). Explicit
+     ✓ Inc / ✕ Exc buttons are the primary path so exclude works by tap on
+     mobile; right-click remains a desktop shortcut. On narrow screens the
+     grid becomes a bottom sheet over a backdrop, so taps outside it close
+     the picker instead of falling through to filters underneath. */
+  .picker-panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px 14px; margin-bottom: 16px;
+  }
+  .picker-panel-title {
+    font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em;
+    font-family: 'Share Tech Mono', monospace; margin-bottom: 2px;
+  }
+  .picker-panel-hint {
+    font-size: 10px; color: var(--text3); font-family: 'Share Tech Mono', monospace; margin-bottom: 10px;
+  }
+  .picker-panel-hint kbd {
+    background: var(--bg2); border: 1px solid var(--border2); border-radius: 3px;
+    padding: 1px 5px; font-size: 10px; color: var(--accent2);
+  }
+
+  .picker-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .picker-chip {
+    display: inline-flex; align-items: center; gap: 6px; border-radius: 16px; padding: 3px 6px 3px 4px;
+    font-family: 'Rajdhani', sans-serif; font-size: 12.5px; font-weight: 700; border: 1px solid; cursor: default;
+    user-select: none; transition: transform 0.1s;
+  }
+  .picker-chip:hover { transform: translateY(-1px); }
+  .picker-chip.include { color: var(--green); border-color: rgba(74,222,128,0.4); background: rgba(74,222,128,0.08); }
+  .picker-chip.exclude { color: var(--red);   border-color: rgba(248,113,113,0.4); background: rgba(248,113,113,0.08); }
+  .picker-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.15); }
+  .picker-chip .chip-icon-ph { width: 20px; height: 20px; border-radius: 50%; background: var(--panel2); display:flex; align-items:center; justify-content:center; font-size: 8px; color: var(--text3); }
+  .picker-chip .chip-mode { font-size: 10px; opacity: 0.8; }
+  .picker-chip .chip-eid { font-size: 10px; opacity: 0.75; font-family: 'Share Tech Mono', monospace; }
+  .picker-chip .chip-node { font-size: 10px; opacity: 0.75; font-family: 'Share Tech Mono', monospace; color: var(--accent2); }
+  .picker-chip.eid-clickable { cursor: pointer; }
+  .picker-chip .chip-remove {
+    background: none; border: none; color: inherit; cursor: pointer; font-size: 13px; line-height: 1;
+    padding: 1px 3px; border-radius: 50%; opacity: 0.7; transition: opacity 0.15s, background 0.15s;
+  }
+  .picker-chip .chip-remove:hover { opacity: 1; background: rgba(255,255,255,0.12); }
+  .picker-chip .chip-remove:disabled { cursor: not-allowed; }
+  .picker-chip.is-locked { opacity: 0.45; cursor: not-allowed; }
+  .picker-chip.is-locked:hover { transform: none; }
+  .chip-mode-toggle {
+    background: none; border: 1px solid currentColor; border-radius: 9px; color: inherit;
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 700;
+    padding: 2px 7px; cursor: pointer; min-height: 22px;
+  }
+  .chip-mode-toggle:disabled { cursor: not-allowed; opacity: 0.5; }
+  .picker-chips-empty { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); padding: 4px 0; }
+
+  .picker-search-wrap { position: relative; }
+  .picker-search-row { display: flex; gap: 8px; align-items: center; }
+  .picker-search-input-wrap { position: relative; flex: 1; min-width: 200px; max-width: 420px; }
+  .picker-search-input-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events: none; width:14px; height:14px; }
+  .picker-search-input, #charPickerInput, #teamPickerInput {
+    width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 5px;
+    color: var(--text); font-family: 'Exo 2', sans-serif; font-size: 13px;
+    padding: 7px 12px 7px 32px; outline: none; transition: border-color 0.15s;
+  }
+  .picker-search-input:focus, #charPickerInput:focus, #teamPickerInput:focus { border-color: var(--accent); }
+  .picker-search-input::placeholder, #charPickerInput::placeholder, #teamPickerInput::placeholder { color: var(--text3); }
+  .picker-clear-all {
+    background: var(--bg2); border: 1px solid var(--border); color: var(--text3);
+    font-family: 'Rajdhani', sans-serif; font-size: 12px; font-weight: 600;
+    border-radius: 5px; padding: 7px 12px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .picker-clear-all:hover { border-color: var(--red); color: var(--red); }
+
+  .picker-grid-dropdown {
+    display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 20;
+    background: var(--panel2); border: 1px solid var(--border2); border-radius: 8px;
+    padding: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    width: min(560px, 90vw); max-height: 360px; overflow-y: auto;
+  }
+  .picker-grid-dropdown.open { display: block; }
+  .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
+  .picker-cell {
+    display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    padding: 4px 2px; border-radius: 6px; transition: background 0.12s; position: relative;
+  }
+  .picker-cell:hover { background: rgba(56,189,248,0.08); }
+  .picker-cell img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--border2); }
+  .picker-cell .cell-icon-ph { width: 38px; height: 38px; border-radius: 50%; background: var(--panel); display:flex; align-items:center; justify-content:center; font-size: 10px; color: var(--text3); border: 1.5px solid var(--border2); }
+  .picker-cell .cell-name { font-size: 9px; color: var(--text2); text-align: center; line-height: 1.15; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picker-cell.is-include img, .picker-cell.is-include .cell-icon-ph { border-color: var(--green); box-shadow: 0 0 0 2px rgba(74,222,128,0.35); }
+  .picker-cell.is-exclude img, .picker-cell.is-exclude .cell-icon-ph { border-color: var(--red); box-shadow: 0 0 0 2px rgba(248,113,113,0.35); }
+  .picker-cell.is-locked { opacity: 0.35; cursor: not-allowed; }
+  .picker-cell.is-locked:hover { background: none; }
+  .picker-cell .cell-lock { position: absolute; top: 1px; right: 2px; font-size: 9px; }
+  .picker-cell-actions { display: flex; gap: 3px; width: 100%; }
+  .picker-mode-btn {
+    flex: 1; min-height: 26px; padding: 2px 0; cursor: pointer;
+    background: var(--bg2); border: 1px solid var(--border2); border-radius: 4px;
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 700; color: var(--text2);
+  }
+  .picker-mode-btn.inc:hover { border-color: var(--green); color: var(--green); }
+  .picker-mode-btn.exc:hover { border-color: var(--red); color: var(--red); }
+  .picker-mode-btn.inc.on { background: rgba(74,222,128,0.16); border-color: var(--green); color: var(--green); }
+  .picker-mode-btn.exc.on { background: rgba(248,113,113,0.16); border-color: var(--red); color: var(--red); }
+  .picker-mode-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+  .picker-grid-empty { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); padding: 16px; text-align: center; }
+  .picker-backdrop { display: none; }
+
+  /* Exact-eidolon and node/floor scope rows beneath the chips, for whichever
+     chip is open. Pages that don't use a row simply don't render it. */
+  .picker-eid-row, .picker-node-row {
+    display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px;
+    padding-top: 8px; border-top: 1px dashed var(--border2);
+  }
+  .picker-eid-row-label, .picker-node-row-label {
+    width: 100%; font-size: 10px; color: var(--text3);
+    font-family: 'Share Tech Mono', monospace; margin-bottom: 2px;
+  }
+  .picker-eid-btn, .picker-node-btn {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text2);
+    font-family: 'Share Tech Mono', monospace; font-size: 10.5px; font-weight: 700;
+    border-radius: 4px; padding: 3px 8px; cursor: pointer; transition: all 0.15s;
+  }
+  .picker-eid-btn:hover, .picker-node-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .picker-eid-btn.any, .picker-node-btn.any { border-color: var(--accent2); color: var(--accent2); }
+  .picker-eid-btn.eid-active, .picker-node-btn.node-active {
+    background: var(--accent); color: var(--bg); border-color: var(--accent);
+  }
+  .picker-eid-btn.eid-active.mode-exclude, .picker-node-btn.node-active.mode-exclude {
+    background: var(--red); border-color: var(--red); color: var(--bg);
+  }
+
+  @media (max-width: 700px) {
+    .picker-search-row { flex-wrap: wrap; }
+    .picker-search-wrap { flex: 1 1 100%; }
+    .picker-search-input-wrap { min-width: 0; max-width: none; }
+    .picker-backdrop.open {
+      display: block; position: fixed; inset: 0; z-index: 945;
+      background: rgba(4,6,12,0.62);
+    }
+    .picker-grid-dropdown {
+      position: fixed; left: 8px; right: 8px; bottom: 8px; top: auto;
+      width: auto; max-height: 62vh; z-index: 950;
+      border-radius: 12px; padding: 12px;
+    }
+    .picker-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+    .picker-mode-btn { min-height: 32px; font-size: 11px; }
+    .chip-mode-toggle { min-height: 26px; }
+  }

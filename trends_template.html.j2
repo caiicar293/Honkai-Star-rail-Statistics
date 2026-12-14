@@ -161,74 +161,12 @@
   select.ctrl-select:focus, input.ctrl-input:focus { outline: none; border-color: var(--accent); }
   .ctrl-hint { font-size: 11px; color: var(--text3); font-family: 'Share Tech Mono', monospace; }
 
-  /* Team character picker — unlimited include/exclude chips, ported from
-     by_cost_teams_template.html.j2's unified picker. No per-character eidolon
-     sub-row and no cost panel here: team_meta_summary's Team field carries no
-     per-member eidolon tags (eidolon is already a slice dimension, selected
-     via Eidolon Range above), and this table has no cost dimension at all. */
-  .picker-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; display: none; }
+  /* Team character picker — unlimited include/exclude chips (shared picker
+     partials; exact-eidolon row only for By-Cost Teams). Hidden unless a
+     team entity is selected. */
+  {% include "_char_picker_style.html.j2" %}
+  .picker-panel { display: none; }
   .picker-panel.visible { display: block; }
-  .picker-panel-title { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; font-family: 'Share Tech Mono', monospace; margin-bottom: 2px; }
-  .picker-panel-hint { font-size: 10px; color: var(--text3); font-family: 'Share Tech Mono', monospace; margin-bottom: 10px; }
-  .picker-panel-hint kbd { background: var(--bg2); border: 1px solid var(--border2); border-radius: 3px; padding: 1px 5px; font-size: 10px; color: var(--accent2); }
-
-  .picker-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  .picker-chip {
-    display: inline-flex; align-items: center; gap: 6px; border-radius: 16px; padding: 3px 6px 3px 4px;
-    font-family: 'Rajdhani', sans-serif; font-size: 12.5px; font-weight: 700; border: 1px solid; cursor: default;
-    user-select: none; transition: transform 0.1s;
-  }
-  .picker-chip:hover { transform: translateY(-1px); }
-  .picker-chip.include { color: var(--green); border-color: rgba(74,222,128,0.4); background: rgba(74,222,128,0.08); }
-  .picker-chip.exclude { color: var(--red);   border-color: rgba(248,113,113,0.4); background: rgba(248,113,113,0.08); }
-  .picker-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.15); }
-  .picker-chip .chip-icon-ph { width: 20px; height: 20px; border-radius: 50%; background: var(--panel2); display:flex; align-items:center; justify-content:center; font-size: 8px; color: var(--text3); }
-  .picker-chip .chip-mode { font-size: 10px; opacity: 0.8; }
-  .picker-chip .chip-eid { font-size: 10px; opacity: 0.75; font-family: 'Share Tech Mono', monospace; }
-  .picker-chip.eid-clickable { cursor: pointer; }
-
-  /* Exact-eidolon row shown beneath the chips (By-Cost Teams only) — same as by_cost_teams_template */
-  .picker-eid-row { display: flex; flex-wrap: wrap; gap: 4px; margin: -2px 0 10px; padding-top: 8px; border-top: 1px dashed var(--border2); }
-  .picker-eid-row-label { width: 100%; font-size: 10px; color: var(--text3); font-family: 'Share Tech Mono', monospace; margin-bottom: 2px; }
-  .picker-eid-btn {
-    background: var(--bg); border: 1px solid var(--border); color: var(--text2);
-    font-family: 'Share Tech Mono', monospace; font-size: 10.5px; font-weight: 700;
-    border-radius: 4px; padding: 3px 8px; cursor: pointer; transition: all 0.15s;
-  }
-  .picker-eid-btn:hover { border-color: var(--accent); color: var(--accent); }
-  .picker-eid-btn.any { border-color: var(--accent2); color: var(--accent2); }
-  .picker-eid-btn.eid-active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
-  .picker-eid-btn.eid-active.mode-exclude { background: var(--red); border-color: var(--red); color: var(--bg); }
-  .picker-chip .chip-remove { background: none; border: none; color: inherit; cursor: pointer; font-size: 13px; line-height: 1; padding: 1px 3px; border-radius: 50%; opacity: 0.7; transition: opacity 0.15s, background 0.15s; }
-  .picker-chip .chip-remove:hover { opacity: 1; background: rgba(255,255,255,0.12); }
-  .picker-chips-empty { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); padding: 4px 0; }
-
-  .picker-search-wrap { position: relative; }
-  .picker-search-row { display: flex; gap: 8px; align-items: center; }
-  .picker-search-input-wrap { position: relative; flex: 1; min-width: 200px; max-width: 420px; }
-  .picker-search-input-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events: none; width:14px; height:14px; }
-  #teamPickerInput { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 5px; color: var(--text); font-family: 'Exo 2', sans-serif; font-size: 13px; padding: 7px 12px 7px 32px; outline: none; transition: border-color 0.15s; }
-  #teamPickerInput:focus { border-color: var(--accent); }
-  #teamPickerInput::placeholder { color: var(--text3); }
-  .picker-clear-all { background: var(--bg2); border: 1px solid var(--border); color: var(--text3); font-family: 'Rajdhani', sans-serif; font-size: 12px; font-weight: 600; border-radius: 5px; padding: 7px 12px; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
-  .picker-clear-all:hover { border-color: var(--red); color: var(--red); }
-
-  .picker-grid-dropdown {
-    display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 20;
-    background: var(--panel2); border: 1px solid var(--border2); border-radius: 8px;
-    padding: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
-    width: min(560px, 90vw); max-height: 360px; overflow-y: auto;
-  }
-  .picker-grid-dropdown.open { display: block; }
-  .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
-  .picker-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 2px; border-radius: 6px; transition: background 0.12s; position: relative; }
-  .picker-cell:hover { background: rgba(56,189,248,0.08); }
-  .picker-cell img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--border2); }
-  .picker-cell .cell-icon-ph { width: 38px; height: 38px; border-radius: 50%; background: var(--panel); display:flex; align-items:center; justify-content:center; font-size: 10px; color: var(--text3); border: 1.5px solid var(--border2); }
-  .picker-cell .cell-name { font-size: 9px; color: var(--text2); text-align: center; line-height: 1.15; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .picker-cell.is-include img, .picker-cell.is-include .cell-icon-ph { border-color: var(--green); box-shadow: 0 0 0 2px rgba(74,222,128,0.35); }
-  .picker-cell.is-exclude img, .picker-cell.is-exclude .cell-icon-ph { border-color: var(--red); box-shadow: 0 0 0 2px rgba(248,113,113,0.35); }
-  .picker-grid-empty { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); padding: 16px; text-align: center; }
 
   .panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
   .panel-title { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); gap: 10px; flex-wrap: wrap; }
@@ -419,10 +357,10 @@
     </div>
   </div>
 
-  <!-- Teams-only unified character picker: unlimited include/exclude, left-click=include, right-click=exclude. Hidden for non-team datasets. -->
+  <!-- Teams-only unified character picker: unlimited include/exclude via tap ✓ Inc / ✕ Exc buttons; right-click is a shortcut. Hidden for non-team datasets. -->
   <div class="picker-panel" id="teamPickerPanel">
     <div class="picker-panel-title">Character Filters — unlimited include/exclude</div>
-    <div class="picker-panel-hint">Click a character to <b style="color:var(--green)">include</b> them in every team shown. Right-click to <b style="color:var(--red)">exclude</b> teams containing them. <span id="teamPickerEidHint">Eidolon is controlled by the Eidolon Range selector above, not per-character here.</span></div>
+    <div class="picker-panel-hint">Tap <b style="color:var(--green)">✓ Inc</b> to include a character in every team shown or <b style="color:var(--red)">✕ Exc</b> to exclude teams containing them; tap the same button again to remove, or tap a chip's mode button to flip it. Right-click still works as a shortcut. <span id="teamPickerEidHint">Eidolon is controlled by the Eidolon Range selector above, not per-character here.</span></div>
 
     <div class="picker-chips" id="teamPickerChips">
       <span class="picker-chips-empty" id="teamPickerChipsEmpty">No characters selected.</span>
@@ -433,7 +371,7 @@
       <div class="picker-search-wrap">
         <div class="picker-search-input-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input id="teamPickerInput" type="text" placeholder="Search characters to include/exclude…" autocomplete="off"/>
+          <input class="picker-search-input" id="teamPickerInput" type="text" placeholder="Search characters to include/exclude…" autocomplete="off"/>
         </div>
         <div class="picker-grid-dropdown" id="teamPickerGridDropdown">
           <div class="picker-grid" id="teamPickerGrid"></div>
@@ -442,6 +380,7 @@
       <button class="picker-clear-all" id="teamPickerClearAll">Clear all</button>
     </div>
   </div>
+  <div class="picker-backdrop" id="teamPickerBackdrop"></div>
 
   <div class="layout-grid">
     <div class="panel">
@@ -526,6 +465,7 @@
   <div id="status-line" aria-live="polite"></div>
 </div>
 
+{% include "_char_picker_script.html.j2" %}
 <script type="module">
   // ── Brotli decompression — identical pattern to every other dashboard on
   //    the site (see network_dashboard_svg.html.j2 / teams_template.html.j2) ──
@@ -695,6 +635,7 @@
   const teamPickerChips = document.getElementById("teamPickerChips");
   const teamPickerInput = document.getElementById("teamPickerInput");
   const teamPickerGridDropdown = document.getElementById("teamPickerGridDropdown");
+  const teamPickerBackdrop = document.getElementById("teamPickerBackdrop");
   const teamPickerGrid = document.getElementById("teamPickerGrid");
   const teamPickerClearAll = document.getElementById("teamPickerClearAll");
   const teamPickerEidRow = document.getElementById("teamPickerEidRow");
@@ -857,6 +798,8 @@
     const existing = teamCharFilters.get(base);
     if (existing && existing.mode === mode) {
       teamCharFilters.delete(base); // clicking the same mode again removes it
+    } else if (existing) {
+      existing.mode = mode; // switching mode keeps any exact-eidolon scope
     } else {
       teamCharFilters.set(base, { base, mode, display: TEAM_CHAR_DISPLAY.get(base) || base, eids: null });
     }
@@ -878,12 +821,21 @@
       const iconHtml = url
         ? `<img src="${url}" alt="${f.display}" onerror="this.style.display='none'"/>`
         : `<span class="chip-icon-ph">${f.display.slice(0, 2).toUpperCase()}</span>`;
-      const modeIcon = f.mode === "include" ? "✓" : "✕";
       const eidText = (f.eids && f.eids.size) ? [...f.eids].sort().map(x => x.toUpperCase()).join(",") : "";
       const eidLabel = eidText ? `<span class="chip-eid">${eidText}</span>` : "";
       const clickable = isByCostEntity();
-      return `<span class="picker-chip ${f.mode}${clickable ? " eid-clickable" : ""}" data-base="${f.base}"${clickable ? ` title="Click to set exact eidolon(s)"` : ""}>${iconHtml}<span>${f.display}</span>${eidLabel}<span class="chip-mode">${modeIcon}</span><button class="chip-remove" data-remove="${f.base}" title="Remove">×</button></span>`;
+      return `<span class="picker-chip ${f.mode}${clickable ? " eid-clickable" : ""}" data-base="${f.base}"${clickable ? ` title="Click to set exact eidolon(s)"` : ""}>${iconHtml}<span>${f.display}</span>${eidLabel}${CharPicker.chipModeHtml(f.mode, f.base)}<button class="chip-remove" data-remove="${f.base}" title="Remove">×</button></span>`;
     }).join("");
+
+    CharPicker.bindChipFlips(teamPickerChips, (base) => {
+      const f = teamCharFilters.get(base);
+      if (!f) return;
+      f.mode = f.mode === "include" ? "exclude" : "include"; // exact-eidolon scope carries over
+      renderTeamPickerChips();
+      renderTeamPickerGrid(teamPickerInput.value.trim());
+      renderTableBody();
+      persistState();
+    });
 
     teamPickerChips.querySelectorAll(".chip-remove").forEach(btn => {
       btn.addEventListener("click", (e) => {
@@ -901,7 +853,7 @@
     if (isByCostEntity()) {
       teamPickerChips.querySelectorAll(".picker-chip").forEach(chip => {
         chip.addEventListener("click", (e) => {
-          if (e.target.closest(".chip-remove")) return;
+          if (e.target.closest(".chip-remove") || e.target.closest(".chip-mode-toggle")) return;
           const base = chip.dataset.base;
           teamOpenEidBase = (teamOpenEidBase === base) ? null : base;
           renderTeamEidRow();
@@ -974,13 +926,10 @@
       const iconHtml = url
         ? `<img src="${url}" alt="${name}" onerror="this.style.display='none'"/>`
         : `<div class="cell-icon-ph">${name.slice(0, 2).toUpperCase()}</div>`;
-      return `<div class="picker-cell ${stateCls}" data-base="${base.replace(/"/g, "&quot;")}" title="${name} — left-click include, right-click exclude">${iconHtml}<div class="cell-name">${name}</div></div>`;
+      return `<div class="picker-cell ${stateCls}" data-base="${base.replace(/"/g, "&quot;")}" title="${name}">${iconHtml}<div class="cell-name">${name}</div>${CharPicker.cellActionsHtml(name, f ? f.mode : null)}</div>`;
     }).join("");
 
-    teamPickerGrid.querySelectorAll(".picker-cell").forEach(cell => {
-      cell.addEventListener("click", () => setTeamCharFilter(cell.dataset.base, "include"));
-      cell.addEventListener("contextmenu", (e) => { e.preventDefault(); setTeamCharFilter(cell.dataset.base, "exclude"); });
-    });
+    CharPicker.bindCells(teamPickerGrid, setTeamCharFilter);
   }
 
   // Applied inside renderTableBody() for the team entity only. Same
@@ -1008,7 +957,7 @@
 
   function updateTeamPickerVisibility() {
     teamPickerPanel.classList.toggle("visible", isTeamEntity());
-    if (!isTeamEntity()) teamPickerGridDropdown.classList.remove("open");
+    if (!isTeamEntity()) { teamPickerGridDropdown.classList.remove("open"); teamPickerBackdrop.classList.remove("open"); }
     const eidHint = document.getElementById("teamPickerEidHint");
     if (eidHint) {
       eidHint.textContent = isByCostEntity()
@@ -2241,14 +2190,13 @@
 
   searchInput.oninput = () => { renderTableBody(); persistState(); };
 
-  // Teams-only character picker wiring.
-  teamPickerInput.addEventListener("focus", () => {
-    teamPickerGridDropdown.classList.add("open");
-    renderTeamPickerGrid(teamPickerInput.value.trim());
-  });
-  teamPickerInput.addEventListener("input", () => renderTeamPickerGrid(teamPickerInput.value.trim()));
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".picker-search-wrap")) teamPickerGridDropdown.classList.remove("open");
+  // Teams-only character picker wiring (shared dropdown: bottom sheet +
+  // backdrop on mobile, Escape / outside click to close).
+  CharPicker.createDropdown({
+    input: teamPickerInput,
+    dropdown: teamPickerGridDropdown,
+    backdrop: teamPickerBackdrop,
+    render: renderTeamPickerGrid,
   });
   teamPickerClearAll.addEventListener("click", () => {
     teamCharFilters.clear();

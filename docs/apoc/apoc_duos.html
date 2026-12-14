@@ -2235,8 +2235,14 @@ initializeApp();
       return true;
     }
 
-    if (el.value !== String(value)) {
-      el.value = String(value);
+    var type = (el.type || '').toLowerCase();
+    var changed = el.value !== String(value);
+    if (changed) el.value = String(value);
+    // Text-like controls are notified on every settle retry, even when the
+    // value already matches: restore can run before the dataset loads, and
+    // prepareData() then resets the page's search term — without a fresh
+    // 'input' event the restored text would sit in the box unapplied.
+    if (changed || type === 'text' || type === 'search' || type === '') {
       el.dispatchEvent(new Event('input',  { bubbles: true }));
       el.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -2397,12 +2403,21 @@ initializeApp();
     setTimeout(settle, RETRY_MS);
   }
 
+  // Characters/Teams keep extra UI state (columns, guardrail, panel) under
+  // their own keys via TableUI; "Restore defaults" must clear that too.
+  function resetTableUI() {
+    try {
+      if (window.TableUI && typeof window.TableUI.reset === 'function') window.TableUI.reset();
+    } catch (e) { /* ignore */ }
+  }
+
   function init() {
     resetBtn = document.getElementById('stateResetBtn');
     if (resetBtn) {
       resetBtn.addEventListener('click', function () {
         resetting = true;                           // no unload save may re-create the state
         try { localStorage.removeItem(PAGE_KEY); } catch (e) { /* ignore */ }
+        resetTableUI();
         var api = columnFilterAPI();
         try { if (api && typeof api.reset === 'function') api.reset(); } catch (e) { /* ignore */ }
         location.reload();
@@ -2432,6 +2447,7 @@ initializeApp();
     clear: function () {
       resetting = true;
       try { localStorage.removeItem(PAGE_KEY); } catch (e) { /* ignore */ }
+      resetTableUI();
       location.reload();
     }
   };

@@ -72,7 +72,13 @@
   #searchInput:focus { border-color: var(--accent); }
   #searchInput::placeholder { color: var(--text3); }
 
-  /* Unified character picker — replaces fixed slots with unlimited include/exclude chips */
+    /* ── Shared character picker ─────────────────────────────────────────────
+     Unlimited include/exclude chips + searchable character grid, used by
+     Teams, By-Cost Teams, and Trends (see _char_picker_script). Explicit
+     ✓ Inc / ✕ Exc buttons are the primary path so exclude works by tap on
+     mobile; right-click remains a desktop shortcut. On narrow screens the
+     grid becomes a bottom sheet over a backdrop, so taps outside it close
+     the picker instead of falling through to filters underneath. */
   .picker-panel {
     background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
     padding: 12px 14px; margin-bottom: 16px;
@@ -101,24 +107,36 @@
   .picker-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.15); }
   .picker-chip .chip-icon-ph { width: 20px; height: 20px; border-radius: 50%; background: var(--panel2); display:flex; align-items:center; justify-content:center; font-size: 8px; color: var(--text3); }
   .picker-chip .chip-mode { font-size: 10px; opacity: 0.8; }
+  .picker-chip .chip-eid { font-size: 10px; opacity: 0.75; font-family: 'Share Tech Mono', monospace; }
+  .picker-chip .chip-node { font-size: 10px; opacity: 0.75; font-family: 'Share Tech Mono', monospace; color: var(--accent2); }
+  .picker-chip.eid-clickable { cursor: pointer; }
   .picker-chip .chip-remove {
     background: none; border: none; color: inherit; cursor: pointer; font-size: 13px; line-height: 1;
     padding: 1px 3px; border-radius: 50%; opacity: 0.7; transition: opacity 0.15s, background 0.15s;
   }
   .picker-chip .chip-remove:hover { opacity: 1; background: rgba(255,255,255,0.12); }
+  .picker-chip .chip-remove:disabled { cursor: not-allowed; }
+  .picker-chip.is-locked { opacity: 0.45; cursor: not-allowed; }
+  .picker-chip.is-locked:hover { transform: none; }
+  .chip-mode-toggle {
+    background: none; border: 1px solid currentColor; border-radius: 9px; color: inherit;
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 700;
+    padding: 2px 7px; cursor: pointer; min-height: 22px;
+  }
+  .chip-mode-toggle:disabled { cursor: not-allowed; opacity: 0.5; }
   .picker-chips-empty { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); padding: 4px 0; }
 
   .picker-search-wrap { position: relative; }
   .picker-search-row { display: flex; gap: 8px; align-items: center; }
   .picker-search-input-wrap { position: relative; flex: 1; min-width: 200px; max-width: 420px; }
   .picker-search-input-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events: none; width:14px; height:14px; }
-  #charPickerInput {
+  .picker-search-input, #charPickerInput, #teamPickerInput {
     width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 5px;
     color: var(--text); font-family: 'Exo 2', sans-serif; font-size: 13px;
     padding: 7px 12px 7px 32px; outline: none; transition: border-color 0.15s;
   }
-  #charPickerInput:focus { border-color: var(--accent); }
-  #charPickerInput::placeholder { color: var(--text3); }
+  .picker-search-input:focus, #charPickerInput:focus, #teamPickerInput:focus { border-color: var(--accent); }
+  .picker-search-input::placeholder, #charPickerInput::placeholder, #teamPickerInput::placeholder { color: var(--text3); }
   .picker-clear-all {
     background: var(--bg2); border: 1px solid var(--border); color: var(--text3);
     font-family: 'Rajdhani', sans-serif; font-size: 12px; font-weight: 600;
@@ -130,7 +148,7 @@
     display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 20;
     background: var(--panel2); border: 1px solid var(--border2); border-radius: 8px;
     padding: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
-    width: min(560px, 90vw); max-height: 340px; overflow-y: auto;
+    width: min(560px, 90vw); max-height: 360px; overflow-y: auto;
   }
   .picker-grid-dropdown.open { display: block; }
   .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
@@ -144,6 +162,9 @@
   .picker-cell .cell-name { font-size: 9px; color: var(--text2); text-align: center; line-height: 1.15; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .picker-cell.is-include img, .picker-cell.is-include .cell-icon-ph { border-color: var(--green); box-shadow: 0 0 0 2px rgba(74,222,128,0.35); }
   .picker-cell.is-exclude img, .picker-cell.is-exclude .cell-icon-ph { border-color: var(--red); box-shadow: 0 0 0 2px rgba(248,113,113,0.35); }
+  .picker-cell.is-locked { opacity: 0.35; cursor: not-allowed; }
+  .picker-cell.is-locked:hover { background: none; }
+  .picker-cell .cell-lock { position: absolute; top: 1px; right: 2px; font-size: 9px; }
   .picker-cell-actions { display: flex; gap: 3px; width: 100%; }
   .picker-mode-btn {
     flex: 1; min-height: 26px; padding: 2px 0; cursor: pointer;
@@ -154,12 +175,34 @@
   .picker-mode-btn.exc:hover { border-color: var(--red); color: var(--red); }
   .picker-mode-btn.inc.on { background: rgba(74,222,128,0.16); border-color: var(--green); color: var(--green); }
   .picker-mode-btn.exc.on { background: rgba(248,113,113,0.16); border-color: var(--red); color: var(--red); }
-  .chip-mode-toggle {
-    background: none; border: 1px solid currentColor; border-radius: 9px; color: inherit;
-    font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 700;
-    padding: 2px 7px; cursor: pointer; min-height: 22px;
-  }
+  .picker-mode-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+  .picker-grid-empty { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); padding: 16px; text-align: center; }
   .picker-backdrop { display: none; }
+
+  /* Exact-eidolon and node/floor scope rows beneath the chips, for whichever
+     chip is open. Pages that don't use a row simply don't render it. */
+  .picker-eid-row, .picker-node-row {
+    display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px;
+    padding-top: 8px; border-top: 1px dashed var(--border2);
+  }
+  .picker-eid-row-label, .picker-node-row-label {
+    width: 100%; font-size: 10px; color: var(--text3);
+    font-family: 'Share Tech Mono', monospace; margin-bottom: 2px;
+  }
+  .picker-eid-btn, .picker-node-btn {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text2);
+    font-family: 'Share Tech Mono', monospace; font-size: 10.5px; font-weight: 700;
+    border-radius: 4px; padding: 3px 8px; cursor: pointer; transition: all 0.15s;
+  }
+  .picker-eid-btn:hover, .picker-node-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .picker-eid-btn.any, .picker-node-btn.any { border-color: var(--accent2); color: var(--accent2); }
+  .picker-eid-btn.eid-active, .picker-node-btn.node-active {
+    background: var(--accent); color: var(--bg); border-color: var(--accent);
+  }
+  .picker-eid-btn.eid-active.mode-exclude, .picker-node-btn.node-active.mode-exclude {
+    background: var(--red); border-color: var(--red); color: var(--bg);
+  }
+
   @media (max-width: 700px) {
     .picker-search-row { flex-wrap: wrap; }
     .picker-search-wrap { flex: 1 1 100%; }
@@ -175,24 +218,8 @@
     }
     .picker-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
     .picker-mode-btn { min-height: 32px; font-size: 11px; }
+    .chip-mode-toggle { min-height: 26px; }
   }
-  .picker-grid-empty { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); padding: 16px; text-align: center; }
-
-  /* Node/floor-scope row — shown beneath the chips for whichever chip is open.
-     Lets an include/exclude filter apply to only some nodes instead of all of
-     them (e.g. exclude Castorice on Node 1 only, default = all nodes). */
-  .picker-node-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; padding-top: 8px; border-top: 1px dashed var(--border2); }
-  .picker-node-row-label { width: 100%; font-size: 10px; color: var(--text3); font-family: 'Share Tech Mono', monospace; margin-bottom: 2px; }
-  .picker-node-btn {
-    background: var(--bg2); border: 1px solid var(--border); color: var(--text2);
-    font-family: 'Share Tech Mono', monospace; font-size: 10.5px; font-weight: 700;
-    border-radius: 4px; padding: 3px 8px; cursor: pointer; transition: all 0.15s;
-  }
-  .picker-node-btn:hover { border-color: var(--accent); color: var(--accent); }
-  .picker-node-btn.any { border-color: var(--accent2); color: var(--accent2); }
-  .picker-node-btn.node-active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
-  .picker-node-btn.node-active.mode-exclude { background: var(--red); border-color: var(--red); color: var(--bg); }
-  .picker-chip .chip-node { font-size: 10px; opacity: 0.75; font-family: 'Share Tech Mono', monospace; color: var(--accent2); }
 
   .results-info { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text3); padding: 4px 0 8px; letter-spacing: 0.06em; }
   .results-info span { color: var(--accent); }
@@ -1026,7 +1053,7 @@
 
   </div>
 
-  <!-- Unified character picker: unlimited include/exclude, left-click=include, right-click=exclude -->
+  <!-- Unified character picker: unlimited include/exclude via tap ✓ Inc / ✕ Exc buttons; right-click is a shortcut -->
   <div class="picker-panel">
     <div class="picker-panel-title">Character Filters — unlimited include/exclude</div>
     <div class="picker-panel-hint">
@@ -1042,7 +1069,7 @@
       <div class="picker-search-wrap">
         <div class="picker-search-input-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input id="charPickerInput" type="text" placeholder="Search characters to include/exclude…" autocomplete="off"/>
+          <input class="picker-search-input" id="charPickerInput" type="text" placeholder="Search characters to include/exclude…" autocomplete="off"/>
         </div>
         <div class="picker-grid-dropdown" id="pickerGridDropdown">
           <div class="picker-grid" id="pickerGrid"></div>
@@ -1347,6 +1374,140 @@
     guardrailApplies: guardrailApplies,
     initialSortAsc: initialSortAsc,
     MIN_SAMPLES: MIN_SAMPLES,
+  };
+})();
+</script>
+<script>
+/* ── Shared character picker (presentation layer) ──────────────────────────
+   Used by Teams, By-Cost Teams, and Trends. Each page keeps its own filter
+   state and semantics (exact eidolons, node scoping, planner locks, …);
+   this module only renders/binds the shared controls:
+     - ✓ Inc / ✕ Exc buttons on every grid cell (tap path to exclude)
+     - tap-to-flip mode button on every selected chip
+     - dropdown open/close with a mobile bottom-sheet backdrop + Escape
+   Icon/name tap keeps the old include-toggle behaviour and right-click
+   remains an exclude shortcut; the explicit buttons are the primary path. */
+(function () {
+  'use strict';
+
+  function escAttr(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // Inc/Exc buttons for one grid cell. `mode` is the character's current
+  // filter mode ('include' | 'exclude' | null); locked cells (planner-pinned
+  // characters on By-Cost Teams) render disabled buttons.
+  function cellActionsHtml(name, mode, locked) {
+    var incOn = mode === 'include';
+    var excOn = mode === 'exclude';
+    var disabled = locked ? ' disabled' : '';
+    return '<div class="picker-cell-actions">' +
+      '<button type="button" class="picker-mode-btn inc' + (incOn ? ' on' : '') +
+        '" data-mode="include" aria-pressed="' + incOn + '"' + disabled +
+        ' title="Include ' + escAttr(name) + '">✓ Inc</button>' +
+      '<button type="button" class="picker-mode-btn exc' + (excOn ? ' on' : '') +
+        '" data-mode="exclude" aria-pressed="' + excOn + '"' + disabled +
+        ' title="Exclude ' + escAttr(name) + '">✕ Exc</button></div>';
+  }
+
+  // Tap-to-flip mode button for one selected chip.
+  function chipModeHtml(mode, key, locked) {
+    var label = mode === 'include' ? '✓ Inc' : '✕ Exc';
+    return '<button type="button" class="chip-mode-toggle" data-flip="' + escAttr(key) + '"' +
+      (locked ? ' disabled title="Locked — unpin the team to edit this character"'
+              : ' title="Tap to switch include/exclude"') +
+      '>' + label + ' ⇄</button>';
+  }
+
+  function cellKey(cell) {
+    return cell.dataset.key || cell.dataset.char || cell.dataset.base || '';
+  }
+
+  // Bind every rendered grid cell: Inc/Exc buttons, icon/name tap
+  // (include-toggle), and right-click (exclude shortcut). Locked cells
+  // get no handlers at all.
+  function bindCells(grid, onSetMode) {
+    if (!grid || typeof onSetMode !== 'function') return;
+    grid.querySelectorAll('.picker-cell').forEach(function (cell) {
+      if (cell.classList.contains('is-locked')) return;
+      cell.querySelectorAll('.picker-mode-btn').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          onSetMode(cellKey(cell), btn.dataset.mode);
+        });
+      });
+      cell.addEventListener('click', function () { onSetMode(cellKey(cell), 'include'); });
+      cell.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        onSetMode(cellKey(cell), 'exclude');
+      });
+    });
+  }
+
+  // Bind the tap-to-flip buttons inside a chips container. The page's
+  // handler flips its own state (preserving eidolon/node scope) and
+  // re-renders.
+  function bindChipFlips(wrap, onFlip) {
+    if (!wrap || typeof onFlip !== 'function') return;
+    wrap.querySelectorAll('.chip-mode-toggle:not([disabled])').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        onFlip(btn.dataset.flip);
+      });
+    });
+  }
+
+  // Dropdown wiring: focus opens + renders, typing re-renders (optionally
+  // debounced), backdrop tap / outside click / Escape closes. The backdrop
+  // only shows on narrow screens (bottom sheet), where it also stops taps
+  // from falling through to filters underneath.
+  function createDropdown(options) {
+    var input = options.input;
+    var dropdown = options.dropdown;
+    var backdrop = options.backdrop || null;
+    var render = options.render;
+    var debounceMs = options.debounceMs || 0;
+    var timer = null;
+
+    function open() {
+      dropdown.classList.add('open');
+      if (backdrop) backdrop.classList.add('open');
+      render(input.value.trim());
+    }
+    function close() {
+      dropdown.classList.remove('open');
+      if (backdrop) backdrop.classList.remove('open');
+    }
+
+    input.addEventListener('focus', open);
+    input.addEventListener('input', function () {
+      if (!debounceMs) { render(input.value.trim()); return; }
+      clearTimeout(timer);
+      timer = setTimeout(function () { render(input.value.trim()); }, debounceMs);
+    });
+    if (backdrop) backdrop.addEventListener('click', function (e) {
+      e.stopPropagation();
+      close();
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.picker-search-wrap')) close();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') close();
+    });
+
+    return { open: open, close: close };
+  }
+
+  window.CharPicker = {
+    escAttr: escAttr,
+    cellActionsHtml: cellActionsHtml,
+    chipModeHtml: chipModeHtml,
+    bindCells: bindCells,
+    bindChipFlips: bindChipFlips,
+    createDropdown: createDropdown,
   };
 })();
 </script>
@@ -1659,23 +1820,19 @@ function renderChips() {
     const iconHtml = url
       ? `<img src="${url}" alt="${f.name}" onerror="this.style.display='none'"/>`
       : `<span class="chip-icon-ph">${f.name.slice(0,2).toUpperCase()}</span>`;
-    const modeIcon = f.mode === 'include' ? '✓ Inc' : '✕ Exc';
     const nodeText = nodeLabelFor(f);
     const nodeLabel = nodeText ? `<span class="chip-node" title="Applies only to ${DIM_LABEL.toLowerCase()}(s): ${nodeText}">${nodeText}</span>` : '';
-    return `<span class="picker-chip ${f.mode}" data-chip="${f.name.toLowerCase()}" title="Click to scope to specific ${DIM_LABEL.toLowerCase()}s">${iconHtml}<span>${f.name}</span>${nodeLabel}<button class="chip-mode-toggle" data-flip="${f.name.toLowerCase()}" title="Tap to switch include/exclude">${modeIcon} ⇄</button><button class="chip-remove" data-remove="${f.name.toLowerCase()}" title="Remove">×</button></span>`;
+    return `<span class="picker-chip ${f.mode}" data-chip="${f.name.toLowerCase()}" title="Click to scope to specific ${DIM_LABEL.toLowerCase()}s">${iconHtml}<span>${f.name}</span>${nodeLabel}${CharPicker.chipModeHtml(f.mode, f.name.toLowerCase())}<button class="chip-remove" data-remove="${f.name.toLowerCase()}" title="Remove">×</button></span>`;
   }).join('');
 
-  wrap.querySelectorAll('.chip-mode-toggle').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const f = charFilters.get(btn.dataset.flip);
-      if (!f) return;
-      f.mode = f.mode === 'include' ? 'exclude' : 'include';
-      renderChips();
-      renderPickerGrid(document.getElementById('charPickerInput').value.trim().toLowerCase());
-      recompute();
-      saveSortPickerState();
-    });
+  CharPicker.bindChipFlips(wrap, (key) => {
+    const f = charFilters.get(key);
+    if (!f) return;
+    f.mode = f.mode === 'include' ? 'exclude' : 'include';
+    renderChips();
+    renderPickerGrid(document.getElementById('charPickerInput').value.trim().toLowerCase());
+    recompute();
+    saveSortPickerState();
   });
 
   wrap.querySelectorAll('.picker-chip').forEach(chip => {
@@ -1774,6 +1931,8 @@ function setCharFilterMode(name, mode) {
   const existing = charFilters.get(key);
   if (existing && existing.mode === mode) {
     charFilters.delete(key); // clicking same mode again removes it
+  } else if (existing) {
+    existing.mode = mode; // switching mode keeps any node scoping
   } else {
     charFilters.set(key, { name, mode, nodes: null });
   }
@@ -1803,54 +1962,19 @@ function renderPickerGrid(query) {
     const iconHtml = url
       ? `<img src="${url}" alt="${name}" onerror="this.style.display='none'"/>`
       : `<div class="cell-icon-ph">${name.slice(0,2).toUpperCase()}</div>`;
-    const incOn = existing && existing.mode === 'include' ? ' on' : '';
-    const excOn = existing && existing.mode === 'exclude' ? ' on' : '';
-    return `<div class="picker-cell ${stateCls}" data-char="${name.replace(/"/g,'&quot;')}" title="${name}">${iconHtml}<div class="cell-name">${name}</div><div class="picker-cell-actions"><button type="button" class="picker-mode-btn inc${incOn}" data-mode="include" aria-pressed="${incOn ? 'true' : 'false'}" title="Include ${name}">✓ Inc</button><button type="button" class="picker-mode-btn exc${excOn}" data-mode="exclude" aria-pressed="${excOn ? 'true' : 'false'}" title="Exclude ${name}">✕ Exc</button></div></div>`;
+    return `<div class="picker-cell ${stateCls}" data-char="${name.replace(/"/g,'&quot;')}" title="${name}">${iconHtml}<div class="cell-name">${name}</div>${CharPicker.cellActionsHtml(name, existing ? existing.mode : null)}</div>`;
   }).join('');
 
-  grid.querySelectorAll('.picker-cell').forEach(cell => {
-    cell.querySelectorAll('.picker-mode-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setCharFilterMode(cell.dataset.char, btn.dataset.mode);
-      });
-    });
-    // Icon/name tap keeps the old include-toggle behaviour; right-click
-    // remains an exclude shortcut. The explicit buttons are the primary path.
-    cell.addEventListener('click', () => setCharFilterMode(cell.dataset.char, 'include'));
-    cell.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      setCharFilterMode(cell.dataset.char, 'exclude');
-    });
-  });
+  CharPicker.bindCells(grid, setCharFilterMode);
 }
 
-const pickerInput        = document.getElementById('charPickerInput');
-const pickerGridDropdown = document.getElementById('pickerGridDropdown');
-const pickerBackdrop     = document.getElementById('pickerBackdrop');
-
-function openPicker() {
-  pickerGridDropdown.classList.add('open');
-  if (pickerBackdrop) pickerBackdrop.classList.add('open');
-  renderPickerGrid(pickerInput.value.trim());
-}
-function closePicker() {
-  pickerGridDropdown.classList.remove('open');
-  if (pickerBackdrop) pickerBackdrop.classList.remove('open');
-}
-pickerInput.addEventListener('focus', openPicker);
-pickerInput.addEventListener('input', debounce(() => {
-  renderPickerGrid(pickerInput.value.trim());
-}, 120));
-if (pickerBackdrop) pickerBackdrop.addEventListener('click', (e) => {
-  e.stopPropagation();
-  closePicker();
-});
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('.picker-search-wrap')) closePicker();
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closePicker();
+const pickerInput = document.getElementById('charPickerInput');
+CharPicker.createDropdown({
+  input: pickerInput,
+  dropdown: document.getElementById('pickerGridDropdown'),
+  backdrop: document.getElementById('pickerBackdrop'),
+  render: renderPickerGrid,
+  debounceMs: 120,
 });
 
 document.getElementById('pickerClearAll').addEventListener('click', () => {

@@ -67,10 +67,10 @@ const LC = (() => {
   // ── Row decorations used by the host page's rowHTML() ──────────────────
   function toggleCellHtml(r, fIdx) {
     if (!hasData(r)) {
-      return `<td class="lc-toggle-cell"><button class="lc-toggle" type="button" disabled title="No light cone data for this row">${CHEV}</button></td>`;
+      return `<td class="lc-toggle-cell" data-colkey="expander"><button class="lc-toggle" type="button" disabled title="No light cone data for this row">${CHEV}</button></td>`;
     }
     const o = isOpen(r);
-    return `<td class="lc-toggle-cell"><button class="lc-toggle" type="button" data-fidx="${fIdx}" aria-expanded="${o}" title="${o ? 'Hide' : 'Show'} light cones (${list(r).length})">${CHEV}</button></td>`;
+    return `<td class="lc-toggle-cell" data-colkey="expander"><button class="lc-toggle" type="button" data-fidx="${fIdx}" aria-expanded="${o}" title="${o ? 'Hide' : 'Show'} light cones (${list(r).length})">${CHEV}</button></td>`;
   }
 
   // ── Sorting: active column, Info_not_found always last, nulls last ─────

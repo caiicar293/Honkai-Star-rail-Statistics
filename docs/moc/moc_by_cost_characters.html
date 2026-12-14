@@ -600,6 +600,115 @@
     color: #fca5a5; border-color: #f87171; background: rgba(248,113,113,0.08);
   }
   @media (max-width: 520px) { .state-reset-btn .state-reset-label { display: none; } }
+    /* ── Table UI: sticky identity/header, filter toolbar, column picker ──
+     Shared by every dashboard table template (see _table_ui_script). */
+  .header { margin-bottom: 14px; padding-bottom: 12px; }
+  .table-toolbar {
+    position: relative; z-index: 30;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 10px;
+  }
+  .toolbar-btn {
+    background: var(--bg2); border: 1px solid var(--border2); color: var(--accent2);
+    font-family: 'Rajdhani', sans-serif; font-size: 13px; font-weight: 700;
+    border-radius: 5px; padding: 6px 12px; cursor: pointer; white-space: nowrap;
+    min-height: 34px;
+  }
+  .toolbar-btn:hover, .toolbar-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+  .toolbar-chips { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; flex: 1; min-width: 120px; }
+  .toolbar-chip {
+    font-family: 'Share Tech Mono', monospace; font-size: 10.5px; color: var(--text2);
+    border: 1px solid var(--border2); background: rgba(56,189,248,0.06);
+    border-radius: 10px; padding: 2px 8px; white-space: nowrap;
+  }
+  .toolbar-chip.guardrail { color: var(--gold); border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.07); }
+  .toolbar-search { flex: 1 1 200px; max-width: 340px; }
+  .toolbar-search .ctrl-label { display: none; }
+  .toolbar-search .search-wrap { min-width: 0; max-width: none; }
+  .guardrail-toggle {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    font-family: 'Share Tech Mono', monospace; font-size: 10.5px; color: var(--text2);
+    border: 1px solid var(--border); border-radius: 5px; padding: 6px 9px; min-height: 34px;
+    user-select: none; white-space: nowrap;
+  }
+  .guardrail-toggle input { accent-color: var(--gold); width: 15px; height: 15px; cursor: pointer; }
+  .filter-panel { margin-bottom: 4px; }
+  .filter-panel[hidden] { display: none; }
+  .filter-panel .controls { margin-bottom: 12px; }
+
+  .columns-panel {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
+    background: var(--panel2); border: 1px solid var(--border2); border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55); padding: 12px;
+    width: min(300px, calc(100vw - 24px)); max-height: 60vh; overflow-y: auto;
+  }
+  .columns-panel[hidden] { display: none; }
+  .columns-panel-title {
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 8px;
+  }
+  .columns-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .columns-item {
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+    font-size: 12.5px; color: var(--text2); padding: 4px 2px; border-radius: 4px;
+  }
+  .columns-item:hover { background: rgba(56,189,248,0.07); color: var(--text); }
+  .columns-item input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; }
+  .columns-item input:disabled { cursor: default; opacity: 0.55; }
+  .columns-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .columns-actions button {
+    flex: 1; background: var(--bg2); border: 1px solid var(--border2); color: var(--text2);
+    font-family: 'Rajdhani', sans-serif; font-size: 12.5px; font-weight: 700;
+    border-radius: 5px; padding: 6px 8px; cursor: pointer; min-height: 32px;
+  }
+  .columns-actions button:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Sticky header row inside the virtual-scroll container (.avg-scroll is
+     the By-Cost Archetypes secondary table: sticky only, no column picker) */
+  .table-scroll thead th, .avg-scroll thead th {
+    position: sticky; top: 0; z-index: 5; background: var(--panel2);
+    box-shadow: 0 2px 0 var(--border2);
+  }
+  /* Sticky identity column: name stays put while metrics pan underneath */
+  .table-scroll th.identity-cell, .table-scroll td.identity-cell,
+  .avg-scroll th.identity-cell, .avg-scroll td.identity-cell {
+    position: sticky; left: 0; z-index: 4; background: var(--panel);
+    box-shadow: 10px 0 14px -10px rgba(0,0,0,0.75);
+  }
+  .table-scroll thead th.identity-cell, .avg-scroll thead th.identity-cell { z-index: 7; background: var(--panel2); }
+  .table-scroll tbody tr:hover td.identity-cell,
+  .avg-scroll tbody tr:hover td.identity-cell { background: #182238; }
+  /* Compact context line inside a sticky identity cell (cost bracket /
+     max eidolon on the by-cost pages, where those columns pan away) */
+  .identity-subline {
+    display: block; font-family: 'Share Tech Mono', monospace; font-size: 10px;
+    color: var(--text3); margin-top: 2px; white-space: nowrap;
+  }
+
+  @media (max-width: 700px) {
+    .container { padding: 12px; }
+    .header h1 { font-size: 26px; }
+    .header-meta { gap: 8px; }
+    .meta-chip { min-width: 72px; padding: 6px 10px; }
+    .meta-chip .val { font-size: 18px; }
+    .table-toolbar { gap: 6px; padding: 7px 8px; }
+    .toolbar-search { order: 5; flex-basis: 100%; max-width: none; }
+    .guardrail-toggle { font-size: 10px; }
+    .columns-list { grid-template-columns: 1fr 1fr; }
+    /* Compact identity cells so name + first metrics share the screen */
+    .char-cell { min-width: 128px; }
+    .char-tags { display: none; }
+    .team-cell { min-width: 168px; max-width: 220px; }
+    .team-name { max-width: 104px; }
+    .arch-cell { min-width: 150px; max-width: 210px; }
+    .arch-name { max-width: 96px; }
+    .duo-cell { min-width: 150px; max-width: 200px; }
+    .rate-bar-wrap { min-width: 56px; }
+    .rate-bar-bg { display: none; }
+    .rate-val { min-width: 0; }
+    td, th { padding-left: 8px; padding-right: 8px; }
+  }
 </style>
 </head>
 <body>
@@ -697,6 +806,28 @@
   </div>
   <div class="tab-desc" id="tabDesc">Cost bracket view — one row per (Character, cost bracket, max eidolon in team). Filter by cost range and max team eidolon below.</div>
 
+  <!-- Compact toolbar: filters collapse behind the toggle so data is on the
+       first screen; active filters stay visible as chips. Search is moved
+       into this bar by _table_ui_script. -->
+  <div class="table-toolbar" id="tableToolbar">
+    <button class="toolbar-btn" id="filterToggleBtn" type="button" aria-expanded="false" aria-controls="filterPanel">Filters ▸</button>
+    <div class="toolbar-chips" id="toolbarChips" aria-live="polite"></div>
+    <label class="guardrail-toggle" title="When sorting by Median/Avg, hide rows with fewer than 10 samples so a 1-sample row cannot top a performance ranking. Uncheck to see every row.">
+      <input type="checkbox" id="perfGuardrailToggle" checked/>
+      <span>Min 10 samples on Avg/Median sort</span>
+    </label>
+    <button class="toolbar-btn" id="columnsBtn" type="button" aria-expanded="false" aria-controls="columnsPanel">Columns</button>
+    <div class="columns-panel" id="columnsPanel" hidden>
+      <div class="columns-panel-title">Visible columns</div>
+      <div class="columns-list" id="columnsList"></div>
+      <div class="columns-actions">
+        <button type="button" id="columnsDefaultBtn">Default for screen</button>
+        <button type="button" id="columnsAllBtn">Show all</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-panel" id="filterPanel">
   <div class="controls">
 
     <div class="ctrl-group">
@@ -781,6 +912,7 @@
       </div>
     </div>
   </div>
+  </div><!-- /filterPanel -->
 
   <div class="results-info" id="resultsInfo">Loading…</div>
   <div class="pd-legend" id="prevDiffLegend" hidden></div>
@@ -821,6 +953,306 @@
   </div>
 </div>
 <div class="dist-tooltip" id="distTooltip"></div>
+<script>
+/* ── Table UI (all dashboard tables) ─────────────────────────────────────
+   1. Collapsible filter panel behind a compact toolbar with active-filter
+      chips (data visible on the first screen).
+   2. Column picker with a mobile default column set (identity, App Rate,
+      Samples, Full Star %, Median, Avg); desktop shows everything.
+      Choices persist per page in localStorage.
+   3. Sample-size guardrail for performance sorts (Median/Avg by default;
+      caller may widen perfCols, e.g. Duos association metrics): rows with
+      fewer than MIN_SAMPLES samples are hidden while such a sort is active,
+      unless the toolbar toggle is unchecked.
+   4. Best-first initial sort direction (performance: lower cycles in
+      MOC/Anomaly, higher score in PF/APOC — caller passes lowerIsBetter,
+      or lowerIsBetterCols when only some perf columns are lower-is-better;
+      textCols sort A→Z, ascCols sort low→high, the rest high→low).
+   Pages whose columns change at runtime (By-Cost Characters tabs) call
+   TableUI.setScope(tab) on switch: column choices are stored per scope and
+   the picker is rebuilt from the new header. Static pages never call it and
+   keep the original per-page storage key.
+   Sticky identity column + sticky header are pure CSS (_table_ui_style).
+   Pages call TableUI.init({...}) once and TableUI.refreshChips() from
+   their recompute(). */
+(function () {
+  'use strict';
+
+  var MIN_SAMPLES = 10;
+  var MOBILE_MQ = '(max-width: 700px)';
+  var cfg = null;
+  var guardrailOn = true;
+  var hiddenCols = new Set();
+  var currentScope = null;   // null = static page (original storage key)
+  var knownScopes = new Set();
+  var lastHeaderKeys = null; // header the current hidden set was computed from
+
+  function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function lsSet(key, val) { try { localStorage.setItem(key, val); } catch (e) { /* private mode */ } }
+  function lsRemove(key) { try { localStorage.removeItem(key); } catch (e) { /* private mode */ } }
+  function colsKey(scope) {
+    var sc = scope === undefined ? currentScope : scope;
+    return 'hsrTableCols:v1:' + location.pathname + (sc ? ':' + sc : '');
+  }
+  function minSamples() { return (cfg && cfg.minSamples) || MIN_SAMPLES; }
+  function mobileCols() {
+    if (!cfg) return [];
+    return typeof cfg.mobileCols === 'function' ? cfg.mobileCols(currentScope) : (cfg.mobileCols || []);
+  }
+  function guardKey() { return 'hsrPerfGuardrail:v1:' + location.pathname; }
+  function panelKey() { return 'hsrFilterPanel:v1:' + location.pathname; }
+
+  // ── Column visibility ───────────────────────────────────────────────────
+  function allColKeys() {
+    return Array.prototype.map.call(
+      document.querySelectorAll('#mainTable thead th[data-colkey]'),
+      function (th) { return th.dataset.colkey; });
+  }
+  function defaultHidden() {
+    if (!window.matchMedia(MOBILE_MQ).matches) return new Set();
+    var keep = new Set(mobileCols());
+    return new Set(allColKeys().filter(function (k) { return !keep.has(k); }));
+  }
+  function applyColumns() {
+    var style = document.getElementById('tableUiColStyle');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'tableUiColStyle';
+      document.head.appendChild(style);
+    }
+    style.textContent = Array.from(hiddenCols).map(function (k) {
+      return '#mainTable th[data-colkey="' + k + '"], #mainTable td[data-colkey="' + k + '"] { display: none; }';
+    }).join('\n');
+    // Sync picker checkboxes
+    document.querySelectorAll('#columnsList input[data-colkey]').forEach(function (cb) {
+      cb.checked = !hiddenCols.has(cb.dataset.colkey);
+    });
+  }
+  function setHidden(next, persist) {
+    hiddenCols = new Set(next);
+    hiddenCols.delete(cfg.identityCol); // identity is always visible (sticky)
+    applyColumns();
+    if (persist) lsSet(colsKey(), JSON.stringify(Array.from(hiddenCols)));
+  }
+  function buildColumnPicker() {
+    var list = document.getElementById('columnsList');
+    if (!list) return;
+    list.innerHTML = '';
+    document.querySelectorAll('#mainTable thead th[data-colkey]').forEach(function (th) {
+      var key = th.dataset.colkey;
+      var label = (th.dataset.collabel || th.textContent || key)
+        .replace(/[⚲▾↓↑]/g, '').trim() || key;
+      var item = document.createElement('label');
+      item.className = 'columns-item';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.dataset.colkey = key;
+      cb.checked = !hiddenCols.has(key);
+      if (key === cfg.identityCol) { cb.disabled = true; cb.title = 'Always visible'; }
+      cb.addEventListener('change', function () {
+        var next = new Set(hiddenCols);
+        if (cb.checked) next.delete(key); else next.add(key);
+        setHidden(next, true);
+      });
+      item.appendChild(cb);
+      item.appendChild(document.createTextNode(label));
+      list.appendChild(item);
+    });
+  }
+
+  // Columns for the current scope: saved choice wins; otherwise the mobile
+  // default set / desktop all. Rebuilds the picker from the live header, so
+  // it also serves pages that re-render their <thead> (tab switches).
+  function loadColumns() {
+    if (!cfg) return;
+    lastHeaderKeys = allColKeys().join(',');
+    var saved = lsGet(colsKey());
+    if (saved) {
+      try { setHidden(new Set(JSON.parse(saved)), false); }
+      catch (e) { setHidden(defaultHidden(), false); }
+    } else {
+      setHidden(defaultHidden(), false);
+    }
+    buildColumnPicker();
+    applyColumns();
+  }
+  function refreshColumns() {
+    if (!cfg) return;
+    // Header appeared/changed since columns were loaded (page renders its
+    // <thead> from JS, or a tab switch swapped the column set): recompute
+    // hidden columns from saved choice / mobile defaults for this scope.
+    if (allColKeys().join(',') !== lastHeaderKeys) { loadColumns(); return; }
+    buildColumnPicker();
+    applyColumns();
+  }
+  function setScope(scope) {
+    if (!cfg) return;
+    currentScope = scope || null;
+    if (currentScope) knownScopes.add(currentScope);
+    loadColumns();
+  }
+
+  // ── Filter panel collapse + chips ───────────────────────────────────────
+  function setPanelOpen(open, persist) {
+    var panel = document.getElementById('filterPanel');
+    var btn = document.getElementById('filterToggleBtn');
+    if (!panel || !btn) return;
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.textContent = open ? 'Filters ▾' : 'Filters ▸';
+    if (persist) lsSet(panelKey(), open ? '1' : '0');
+  }
+  function refreshChips() {
+    var wrap = document.getElementById('toolbarChips');
+    if (!wrap || !cfg) return;
+    var chips = [];
+    try { chips = cfg.getChips ? cfg.getChips() : []; } catch (e) { chips = []; }
+    var sortCol = cfg.getSortCol ? cfg.getSortCol() : null;
+    if (guardrailApplies(sortCol)) {
+      chips.push({ text: (cfg.guardrailChip || 'Performance sort') + ' · min ' + minSamples() + ' samples', cls: 'guardrail' });
+    }
+    wrap.innerHTML = chips.map(function (c) {
+      var text = typeof c === 'string' ? c : c.text;
+      var cls = (typeof c === 'object' && c.cls) ? ' ' + c.cls : '';
+      var span = document.createElement('span');
+      span.className = 'toolbar-chip' + cls;
+      span.textContent = text;
+      return span.outerHTML;
+    }).join('');
+  }
+
+  // ── Performance-sort guardrail ──────────────────────────────────────────
+  function isPerfCol(col) { return cfg && cfg.perfCols.indexOf(col) !== -1; }
+  function guardrailApplies(col) { return guardrailOn && isPerfCol(col); }
+  function passesGuardrail(row, col) {
+    if (!guardrailApplies(col)) return true;
+    var field = (cfg && cfg.sampleField) || 'Samples';
+    return (row[field] || 0) >= minSamples();
+  }
+  // First click on a header sorts best-first: performance metrics respect
+  // the mode's direction, text columns A→Z, everything else high→low.
+  function initialSortAsc(col) {
+    if (isPerfCol(col)) {
+      // Mixed-direction perf sets (Duos: Median/Avg follow the mode,
+      // association metrics are higher-is-better) name their low-is-better
+      // columns explicitly; otherwise the mode flag decides for all of them.
+      if (cfg.lowerIsBetterCols) return cfg.lowerIsBetterCols.indexOf(col) !== -1;
+      return !!cfg.lowerIsBetter;
+    }
+    if (cfg.textCols && cfg.textCols.indexOf(col) !== -1) return true;
+    if (cfg.ascCols && cfg.ascCols.indexOf(col) !== -1) return true;
+    return false;
+  }
+
+  function init(config) {
+    cfg = config;
+    if (cfg.getScope) currentScope = cfg.getScope() || null;
+    if (currentScope) knownScopes.add(currentScope);
+    (cfg.scopes || []).forEach(function (sc) { knownScopes.add(sc); });
+
+    // Move the page search box into the toolbar so it stays reachable
+    // while the filter panel is collapsed.
+    var toolbar = document.getElementById('tableToolbar');
+    var search = document.getElementById('searchInput');
+    if (toolbar && search) {
+      var group = search.closest('.ctrl-group');
+      if (group) {
+        group.classList.add('toolbar-search');
+        var chips = document.getElementById('toolbarChips');
+        toolbar.insertBefore(group, chips ? chips.nextSibling : null);
+      }
+    }
+
+    // Filter panel: collapsed by default (data first), remembered per page.
+    setPanelOpen(lsGet(panelKey()) === '1', false);
+    var toggleBtn = document.getElementById('filterToggleBtn');
+    if (toggleBtn) toggleBtn.addEventListener('click', function () {
+      var panel = document.getElementById('filterPanel');
+      setPanelOpen(panel.hidden, true);
+    });
+
+    // Guardrail toggle (default on, remembered per page). Pages whose
+    // guardrail covers more than Median/Avg relabel it via cfg.guardrailLabel.
+    if (cfg.guardrailLabel) {
+      var gLabel = document.querySelector('.guardrail-toggle span');
+      if (gLabel) gLabel.textContent = cfg.guardrailLabel;
+      var gWrap = document.querySelector('.guardrail-toggle');
+      if (gWrap && cfg.guardrailTitle) gWrap.title = cfg.guardrailTitle;
+    }
+    guardrailOn = lsGet(guardKey()) !== '0';
+    var gToggle = document.getElementById('perfGuardrailToggle');
+    if (gToggle) {
+      gToggle.checked = guardrailOn;
+      gToggle.addEventListener('change', function () {
+        guardrailOn = gToggle.checked;
+        lsSet(guardKey(), guardrailOn ? '1' : '0');
+        if (cfg.onGuardrailChange) cfg.onGuardrailChange();
+        refreshChips();
+      });
+    }
+
+    loadColumns();
+
+    var colsBtn = document.getElementById('columnsBtn');
+    var colsPanel = document.getElementById('columnsPanel');
+    if (colsBtn && colsPanel) {
+      colsBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = colsPanel.hidden;
+        colsPanel.hidden = !open;
+        colsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      colsPanel.addEventListener('click', function (e) { e.stopPropagation(); });
+      document.addEventListener('click', function () {
+        colsPanel.hidden = true;
+        colsBtn.setAttribute('aria-expanded', 'false');
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          colsPanel.hidden = true;
+          colsBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+    var defBtn = document.getElementById('columnsDefaultBtn');
+    if (defBtn) defBtn.addEventListener('click', function () { setHidden(defaultHidden(), true); });
+    var allBtn = document.getElementById('columnsAllBtn');
+    if (allBtn) allBtn.addEventListener('click', function () { setHidden(new Set(), true); });
+
+    refreshChips();
+  }
+
+  // "Restore defaults" (see _state_save_script): forget the TableUI keys and
+  // put columns / guardrail / panel back to defaults in-page. The caller
+  // reloads right after, but applying here too keeps the page consistent
+  // even if that reload is ever dropped.
+  function reset() {
+    lsRemove(colsKey(null));
+    knownScopes.forEach(function (sc) { lsRemove(colsKey(sc)); });
+    lsRemove(guardKey());
+    lsRemove(panelKey());
+    guardrailOn = true;
+    var gToggle = document.getElementById('perfGuardrailToggle');
+    if (gToggle) gToggle.checked = true;
+    if (cfg) setHidden(defaultHidden(), false);
+    setPanelOpen(false, false);
+    refreshChips();
+    if (cfg && cfg.onGuardrailChange) cfg.onGuardrailChange();
+  }
+
+  window.TableUI = {
+    init: init,
+    reset: reset,
+    refreshChips: refreshChips,
+    passesGuardrail: passesGuardrail,
+    guardrailApplies: guardrailApplies,
+    initialSortAsc: initialSortAsc,
+    setScope: setScope,
+    refreshColumns: refreshColumns,
+    MIN_SAMPLES: MIN_SAMPLES,
+  };
+})();
+</script>
 <script>
 const ICONS      = {"The Herta": "assets/icons/the_herta.webp", "Lightning Trailblazer": "assets/icons/lightning_trailblazer.webp", "Ice Trailblazer": "assets/icons/ice_trailblazer.webp", "Imaginary Trailblazer": "assets/icons/imaginary_trailblazer.webp", "Physical Trailblazer": "assets/icons/physical_trailblazer.webp", "Fire Trailblazer": "assets/icons/fire_trailblazer.webp", "Hyacine": "assets/icons/hyacine.webp", "Phainon": "assets/icons/phainon.webp", "Castorice": "assets/icons/castorice.webp", "Cipher": "assets/icons/cipher.webp", "Anaxa": "assets/icons/anaxa.webp", "Mydei": "assets/icons/mydei.webp", "Tribbie": "assets/icons/tribbie.webp", "Hysilens": "assets/icons/hysilens.webp", "The Dahlia": "assets/icons/the_dahlia.webp", "Ruan Mei": "assets/icons/ruan_mei.webp", "Sunday": "assets/icons/sunday.webp", "Robin": "assets/icons/robin.webp", "Acheron": "assets/icons/acheron.webp", "Black Swan": "assets/icons/black_swan.webp", "Sparkle": "assets/icons/sparkle.webp", "Aglaea": "assets/icons/aglaea.webp", "Boothill": "assets/icons/boothill.webp", "Jade": "assets/icons/jade.webp", "Firefly": "assets/icons/firefly.webp", "Rappa": "assets/icons/rappa.webp", "Jingliu": "assets/icons/jingliu.webp", "Yunli": "assets/icons/yunli.webp", "Kafka": "assets/icons/kafka.webp", "Dan Heng • Permansor Terrae": "assets/icons/dan_heng_permansor_terrae.webp", "Cerydra": "assets/icons/cerydra.webp", "Guinaifen": "assets/icons/guinaifen.webp", "Feixiao": "assets/icons/feixiao.webp", "Dr. Ratio": "assets/icons/dr_ratio.webp", "Aventurine": "assets/icons/aventurine.webp", "Fu Xuan": "assets/icons/fu_xuan.webp", "Luocha": "assets/icons/luocha.webp", "Topaz & Numby": "assets/icons/topaz_numby.webp", "Seele": "assets/icons/seele.webp", "Bronya": "assets/icons/bronya.webp", "Silver Wolf": "assets/icons/silver_wolf.webp", "Jing Yuan": "assets/icons/jing_yuan.webp", "Gepard": "assets/icons/gepard.webp", "Yanqing": "assets/icons/yanqing.webp", "Cyrene": "assets/icons/cyrene.webp", "Evernight": "assets/icons/evernight.webp", "Huohuo": "assets/icons/huohuo.webp", "Blade": "assets/icons/blade.webp", "Dan Heng • Imbibitor Lunae": "assets/icons/dan_heng_imbibitor_lunae.webp", "Argenti": "assets/icons/argenti.webp", "Lingsha": "assets/icons/lingsha.webp", "Fugue": "assets/icons/fugue.webp", "Clara": "assets/icons/clara.webp", "Dan Heng": "assets/icons/dan_heng.webp", "Sparxie": "assets/icons/sparxie.webp", "Himeko": "assets/icons/himeko.webp", "Jiaoqiu": "assets/icons/jiaoqiu.webp", "Sampo": "assets/icons/sampo.webp", "Luka": "assets/icons/luka.webp", "Imaginary March 7th": "assets/icons/imaginary_march_7th.webp", "Tingyun": "assets/icons/tingyun.webp", "Xueyi": "assets/icons/xueyi.webp", "Welt": "assets/icons/welt.webp", "Bailu": "assets/icons/bailu.webp", "Herta": "assets/icons/herta.webp", "Pela": "assets/icons/pela.webp", "Yukong": "assets/icons/yukong.webp", "Asta": "assets/icons/asta.webp", "Hook": "assets/icons/hook.webp", "Gallagher": "assets/icons/gallagher.webp", "Saber": "assets/icons/saber.webp", "Archer": "assets/icons/archer.webp", "Yao Guang": "assets/icons/yao_guang.webp", "Ashveil": "assets/icons/ashveil.webp", "Qingque": "assets/icons/qingque.webp", "Lynx": "assets/icons/lynx.webp", "Silver Wolf LV.999": "assets/icons/silver_wolf_lv999.webp", "Natasha": "assets/icons/natasha.webp", "Evanescia": "assets/icons/evanescia.webp", "Arlan": "assets/icons/arlan.webp", "Serval": "assets/icons/serval.webp", "Moze": "assets/icons/moze.webp", "Misha": "assets/icons/misha.webp", "Sushang": "assets/icons/sushang.webp", "Hanya": "assets/icons/hanya.webp", "Mortenax Blade": "assets/icons/mortenax_blade.webp", "Ice March 7th": "assets/icons/ice_march_7th.webp", "Himeko • Nova": "assets/icons/himeko_nova.webp", "Rin Tohsaka": "assets/icons/rin_tohsaka.webp", "Gilgamesh": "assets/icons/gilgamesh.webp", "Robin • Summeretto": "assets/icons/robin_summeretto.webp", "Aventurine • Waveflair": "assets/icons/aventurine_waveflair.webp", "Pearl": "assets/icons/pearl.webp", "Aeon ★ Aha": "assets/icons/aeon_aha.webp"};
 const DIM_FIELD  = 'node';
@@ -984,7 +1416,8 @@ function recompute() {
     candidate = rows.filter(r => searchMatch(r, tokens, eidTag));
   }
 
-  candidate = candidate.filter(r => activeDims.has(r.dim_key) && ColumnFilter.passes(r));
+  candidate = candidate.filter(r => activeDims.has(r.dim_key) && ColumnFilter.passes(r) &&
+    TableUI.passesGuardrail(r, sortCol));
   if (key === 'eid') {
     candidate = candidate.filter(r => activeCharEids.has(r.__eid));
   }
@@ -1015,6 +1448,7 @@ function recompute() {
   });
 
   updateMeta();
+  TableUI.refreshChips();
   document.querySelector('.table-scroll').scrollTop = 0;
   renderHeader();
   renderViewport();
@@ -1053,7 +1487,14 @@ function cellHtml(r, key, rank) {
     case 'dim_key': return `<td><span class="dim-badge d${r.dim_key}">${r.dim_key}</span></td>`;
     case 'cost_key': return `<td><span class="cost-badge">${r.estimated_min_cost}<span class="cost-sep">→</span>${r.estimated_max_cost}</span></td>`;
     case 'max_eidolon': return `<td class="num"><span class="meid-badge e${Math.round(r.max_eidolon)}">E${Math.round(r.max_eidolon)}</span></td>`;
-    case '__name': return `<td><div class="char-cell">${r.__iconHtml}<span class="char-name">${r.__base}</span>${r.__eid != null ? `<span class="char-eid-tag">E${r.__eid}</span>` : ''}${PrevDiff.newBadge(r)}</div></td>`;
+    case '__name': {
+      // Cost bracket / team max eidolon are part of row identity on the
+      // cost-bucketed tabs — keep them in the sticky cell for mobile pans.
+      const sub = usesCostFilters(activeTab)
+        ? `<span class="identity-subline">cost ${r.estimated_min_cost}→${r.estimated_max_cost}${activeTab === 'cost' ? ' · max E' + Math.round(r.max_eidolon) : ''}</span>`
+        : '';
+      return `<td><div class="char-cell">${r.__iconHtml}<span class="char-name">${r.__base}</span>${r.__eid != null ? `<span class="char-eid-tag">E${r.__eid}</span>` : ''}${PrevDiff.newBadge(r)}</div>${sub}</td>`;
+    }
     case 'Appearance_Rate_pct': {
       const pct = MAX_RATE[activeTab] > 0 ? Math.min(100, (r.Appearance_Rate_pct / MAX_RATE[activeTab]) * 100) : 0;
       return `<td class="num"><div class="rate-bar-wrap"><div class="rate-bar-bg"><div class="rate-bar-fill" style="width:${pct.toFixed(1)}%"></div></div><span class="rate-val">${fmtPct(r.Appearance_Rate_pct)}</span>${PrevDiff.delta(r,'Appearance_Rate_pct',2)}</div></td>`;
@@ -1078,22 +1519,42 @@ function cellHtml(r, key, rank) {
   }
 }
 
+// Stable column-picker keys per data column (identity = character).
+const COLKEYS = {
+  Rank: 'rank', dim_key: 'dim', cost_key: 'cost', max_eidolon: 'max_eid',
+  __name: 'character', Appearance_Rate_pct: 'app_rate', Samples: 'samples',
+  Sustain_Percentage: 'sustain', Sustain_Samples: 'sus_n',
+  Full_Clear_Rate_pct: 'full_star', Total_Full_Clears: 'fs_n', Min_Score: 'min',
+  Percentile_25: 'p25', Median_Score: 'median', Percentile_75: 'p75',
+  Average_Score: 'avg', Max_Score: 'max', Std_Dev: 'sigma', __dist: 'dist',
+};
+
 function rowHTML(r, rankNum, fIdx) {
-  return `<tr>${cols().map(([key]) => cellHtml(r, key, key === '__dist' ? { fIdx } : rankNum)).join('')}</tr>`;
+  return `<tr>${cols().map(([key]) => {
+    const html = cellHtml(r, key, key === '__dist' ? { fIdx } : rankNum);
+    const colkey = COLKEYS[key] || key;
+    // Tag the cell for the column picker / sticky identity without touching
+    // every cellHtml branch: insert data-colkey (and identity class) into
+    // the opening <td ...> that cellHtml just produced.
+    return html.replace(/^<td([^>]*)>/, (m, attrs) =>
+      `<td${attrs} data-colkey="${colkey}"${key === '__name' ? ' class="identity-cell"' : ''}>`);
+  }).join('')}</tr>`;
 }
 
 function renderHeader() {
   const thead = document.getElementById('tableHead');
   thead.innerHTML = `<tr>${cols().map(([key, label, cls]) => {
     const activeCls = key === sortCol ? ` sorted${sortAsc ? ' asc' : ''}` : '';
-    if (key === 'Rank') return `<th class="${cls}">${label}</th>`;
-    return `<th data-col="${key}" class="${cls}${activeCls}">${label}</th>`;
+    const colkey = COLKEYS[key] || key;
+    if (key === 'Rank') return `<th class="${cls}" data-colkey="${colkey}">${label}</th>`;
+    const identCls = key === '__name' ? ' identity-cell' : '';
+    return `<th data-col="${key}" data-colkey="${colkey}" class="${cls}${activeCls}${identCls}">${label}</th>`;
   }).join('')}</tr>`;
   thead.querySelectorAll('th[data-col]').forEach(th => {
     th.addEventListener('click', () => {
       const col = th.dataset.col;
       if (sortCol === col) sortAsc = !sortAsc;
-      else { sortCol = col; sortAsc = false; }
+      else { sortCol = col; sortAsc = TableUI.initialSortAsc(col); }
       recompute();
       savePageState();
     });
@@ -1101,6 +1562,9 @@ function renderHeader() {
   // Header cells are rebuilt from scratch on every render (tab switch or
   // sort), so re-attach the column-filter buttons every time too.
   ColumnFilter.attach('#mainTable', () => RAW[activeTab], recompute);
+  // Rebuild the column picker from the new header (hidden-column CSS from
+  // TableUI already applies to the fresh cells via data-colkey).
+  if (window.TableUI && TableUI.refreshColumns) TableUI.refreshColumns();
 }
 
 (function setupVirtualScroll() {
@@ -1168,6 +1632,8 @@ function setTab(tab) {
   if (activeTab === tab) return;
   activeTab = tab;
   applyTabChrome(); // also re-scopes ColumnFilter to this tab's columns; active filters are kept
+  // Column choices are stored per tab; load this tab's set + rebuild picker.
+  if (window.TableUI && TableUI.setScope) TableUI.setScope(tab);
   // Keep the current sort if this tab has that column, otherwise fall back to the default.
   const sortable = cols().some(([k]) => k === sortCol && k !== 'Rank' && k !== '__dist');
   if (!sortable) { sortCol = 'Appearance_Rate_pct'; sortAsc = false; }
@@ -1263,6 +1729,7 @@ document.getElementById('costResetBtn').addEventListener('click', () => {
   const canvas = document.getElementById('particleCanvas');
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext('2d');
+  if (!ctx) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const PALETTE = ['56,189,248','45,212,191','167,139,250','251,191,36'];
   const LINK = 105;
@@ -1394,6 +1861,7 @@ function applyRestoredState(saved) {
   document.getElementById('maxCostLabel').textContent = costMaxFilter;
   sliderFill(minSlider); sliderFill(maxSlider);
   applyTabChrome();
+  if (window.TableUI && TableUI.setScope) TableUI.setScope(activeTab);
   recompute();
 }
 
@@ -1447,6 +1915,11 @@ async function loadDatasets(costFilename, eidFilename, noEidFilename) {
   sortAsc     = false;
   costMinFilter = MIN_COST_G; costMaxFilter = MAX_COST_G;
   const searchInputEl = document.getElementById('searchInput');
+  // First load: state-save may already have restored the search text into
+  // the box before the datasets arrived — adopt it instead of the '' reset.
+  if (!savedState || typeof savedState.search !== 'string') {
+    searchTerm = searchInputEl.value.trim().toLowerCase();
+  }
 
   // Carry over the user's state from the version we're leaving — dropping
   // anything that doesn't exist in the newly loaded dataset (carry-over mode).
@@ -1492,6 +1965,7 @@ async function loadDatasets(costFilename, eidFilename, noEidFilename) {
   document.getElementById('costResetBtn')?.classList.toggle('active', costMinFilter === MIN_COST_G && costMaxFilter === MAX_COST_G);
 
   applyTabChrome();
+  if (window.TableUI && TableUI.setScope) TableUI.setScope(activeTab);
   HAS_LOADED = true;
   await PrevDiff.onLoaded(costFilename); // re-fetch/annotate the previous version if the diff is switched on
   recompute();
@@ -2694,6 +3168,35 @@ PrevDiff.configure({
       filenameFor: safe => `moc_${safe}_by_cost_characters_no_eidolon_data.json.br`,
       keyOf: r => `${r.Character}|${r[DIM_FIELD]}|${r.estimated_min_cost}|${r.estimated_max_cost}`,
     },
+  },
+});
+TableUI.init({
+  identityCol: 'character',
+  mobileCols: ['character', 'app_rate', 'samples', 'full_star', 'median', 'avg'],
+  perfCols: ['Median_Score', 'Average_Score'],
+  textCols: ['__name'],
+  ascCols: ['dim_key', 'cost_key', 'max_eidolon'],
+  lowerIsBetter: /^(moc|anomaly)/i.test('MOC'),
+  // Column choices persist per tab (cost / eid / noeid).
+  getScope: () => activeTab,
+  scopes: ['cost', 'eid', 'noeid'],
+  getSortCol: () => sortCol,
+  onGuardrailChange: () => recompute(),
+  getChips: () => {
+    const chips = [];
+    chips.push(activeTab === 'cost' ? 'By Cost Bracket' : activeTab === 'eid' ? 'By Max Eidolon' : 'No Eidolons');
+    const dimBtns = [...document.querySelectorAll('#dimFilters .btn-toggle')];
+    const dims = dimBtns.filter(b => activeDims.has(parseInt(b.dataset.dim))).map(b => b.textContent.trim());
+    if (dims.length) chips.push(DIM_LABEL + ': ' + dims.join(' '));
+    if (activeTab === 'cost' && activeMeids.size < 7) {
+      chips.push('Max eid: ' + [...activeMeids].sort((a, b) => a - b).map(e => 'E' + e).join(' '));
+    }
+    if (activeTab === 'eid' && activeCharEids.size < 7) {
+      chips.push('Char eid: ' + [...activeCharEids].sort((a, b) => a - b).map(e => 'E' + e).join(' '));
+    }
+    if (usesCostFilters(activeTab)) chips.push('Cost ' + costMinFilter + '→' + costMaxFilter);
+    if (searchTerm) chips.push('Search: ' + searchTerm);
+    return chips;
   },
 });
 initializeApp();

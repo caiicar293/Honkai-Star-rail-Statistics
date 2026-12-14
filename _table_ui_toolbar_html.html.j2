@@ -1,0 +1,20 @@
+  <!-- Compact toolbar: filters collapse behind the toggle so data is on the
+       first screen; active filters stay visible as chips. Search is moved
+       into this bar by _table_ui_script. -->
+  <div class="table-toolbar" id="tableToolbar">
+    <button class="toolbar-btn" id="filterToggleBtn" type="button" aria-expanded="false" aria-controls="filterPanel">Filters ▸</button>
+    <div class="toolbar-chips" id="toolbarChips" aria-live="polite"></div>
+    <label class="guardrail-toggle" title="When sorting by Median/Avg, hide rows with fewer than 10 samples so a 1-sample row cannot top a performance ranking. Uncheck to see every row.">
+      <input type="checkbox" id="perfGuardrailToggle" checked/>
+      <span>Min 10 samples on Avg/Median sort</span>
+    </label>
+    <button class="toolbar-btn" id="columnsBtn" type="button" aria-expanded="false" aria-controls="columnsPanel">Columns</button>
+    <div class="columns-panel" id="columnsPanel" hidden>
+      <div class="columns-panel-title">Visible columns</div>
+      <div class="columns-list" id="columnsList"></div>
+      <div class="columns-actions">
+        <button type="button" id="columnsDefaultBtn">Default for screen</button>
+        <button type="button" id="columnsAllBtn">Show all</button>
+      </div>
+    </div>
+  </div>

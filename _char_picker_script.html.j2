@@ -1,0 +1,134 @@
+<script>
+/* ── Shared character picker (presentation layer) ──────────────────────────
+   Used by Teams, By-Cost Teams, and Trends. Each page keeps its own filter
+   state and semantics (exact eidolons, node scoping, planner locks, …);
+   this module only renders/binds the shared controls:
+     - ✓ Inc / ✕ Exc buttons on every grid cell (tap path to exclude)
+     - tap-to-flip mode button on every selected chip
+     - dropdown open/close with a mobile bottom-sheet backdrop + Escape
+   Icon/name tap keeps the old include-toggle behaviour and right-click
+   remains an exclude shortcut; the explicit buttons are the primary path. */
+(function () {
+  'use strict';
+
+  function escAttr(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // Inc/Exc buttons for one grid cell. `mode` is the character's current
+  // filter mode ('include' | 'exclude' | null); locked cells (planner-pinned
+  // characters on By-Cost Teams) render disabled buttons.
+  function cellActionsHtml(name, mode, locked) {
+    var incOn = mode === 'include';
+    var excOn = mode === 'exclude';
+    var disabled = locked ? ' disabled' : '';
+    return '<div class="picker-cell-actions">' +
+      '<button type="button" class="picker-mode-btn inc' + (incOn ? ' on' : '') +
+        '" data-mode="include" aria-pressed="' + incOn + '"' + disabled +
+        ' title="Include ' + escAttr(name) + '">✓ Inc</button>' +
+      '<button type="button" class="picker-mode-btn exc' + (excOn ? ' on' : '') +
+        '" data-mode="exclude" aria-pressed="' + excOn + '"' + disabled +
+        ' title="Exclude ' + escAttr(name) + '">✕ Exc</button></div>';
+  }
+
+  // Tap-to-flip mode button for one selected chip.
+  function chipModeHtml(mode, key, locked) {
+    var label = mode === 'include' ? '✓ Inc' : '✕ Exc';
+    return '<button type="button" class="chip-mode-toggle" data-flip="' + escAttr(key) + '"' +
+      (locked ? ' disabled title="Locked — unpin the team to edit this character"'
+              : ' title="Tap to switch include/exclude"') +
+      '>' + label + ' ⇄</button>';
+  }
+
+  function cellKey(cell) {
+    return cell.dataset.key || cell.dataset.char || cell.dataset.base || '';
+  }
+
+  // Bind every rendered grid cell: Inc/Exc buttons, icon/name tap
+  // (include-toggle), and right-click (exclude shortcut). Locked cells
+  // get no handlers at all.
+  function bindCells(grid, onSetMode) {
+    if (!grid || typeof onSetMode !== 'function') return;
+    grid.querySelectorAll('.picker-cell').forEach(function (cell) {
+      if (cell.classList.contains('is-locked')) return;
+      cell.querySelectorAll('.picker-mode-btn').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          onSetMode(cellKey(cell), btn.dataset.mode);
+        });
+      });
+      cell.addEventListener('click', function () { onSetMode(cellKey(cell), 'include'); });
+      cell.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        onSetMode(cellKey(cell), 'exclude');
+      });
+    });
+  }
+
+  // Bind the tap-to-flip buttons inside a chips container. The page's
+  // handler flips its own state (preserving eidolon/node scope) and
+  // re-renders.
+  function bindChipFlips(wrap, onFlip) {
+    if (!wrap || typeof onFlip !== 'function') return;
+    wrap.querySelectorAll('.chip-mode-toggle:not([disabled])').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        onFlip(btn.dataset.flip);
+      });
+    });
+  }
+
+  // Dropdown wiring: focus opens + renders, typing re-renders (optionally
+  // debounced), backdrop tap / outside click / Escape closes. The backdrop
+  // only shows on narrow screens (bottom sheet), where it also stops taps
+  // from falling through to filters underneath.
+  function createDropdown(options) {
+    var input = options.input;
+    var dropdown = options.dropdown;
+    var backdrop = options.backdrop || null;
+    var render = options.render;
+    var debounceMs = options.debounceMs || 0;
+    var timer = null;
+
+    function open() {
+      dropdown.classList.add('open');
+      if (backdrop) backdrop.classList.add('open');
+      render(input.value.trim());
+    }
+    function close() {
+      dropdown.classList.remove('open');
+      if (backdrop) backdrop.classList.remove('open');
+    }
+
+    input.addEventListener('focus', open);
+    input.addEventListener('input', function () {
+      if (!debounceMs) { render(input.value.trim()); return; }
+      clearTimeout(timer);
+      timer = setTimeout(function () { render(input.value.trim()); }, debounceMs);
+    });
+    if (backdrop) backdrop.addEventListener('click', function (e) {
+      e.stopPropagation();
+      close();
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.picker-search-wrap')) close();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') close();
+    });
+
+    return { open: open, close: close };
+  }
+
+  window.CharPicker = {
+    escAttr: escAttr,
+    cellActionsHtml: cellActionsHtml,
+    chipModeHtml: chipModeHtml,
+    bindCells: bindCells,
+    bindChipFlips: bindChipFlips,
+    createDropdown: createDropdown,
+  };
+})();
+</script>

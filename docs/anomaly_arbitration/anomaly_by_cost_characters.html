@@ -731,6 +731,21 @@
       </div>
     </div>
 
+    <!-- Character's own eidolon — eidolon tab only (that dataset is pooled
+         across team max eidolon, so this filters the E# on each row) -->
+    <div class="ctrl-group" id="charEidCtrlGroup" style="display:none;">
+      <div class="ctrl-label">Character Eidolon</div>
+      <div class="btn-group" id="charEidFilters">
+        <button class="btn-toggle meid e0 active" data-ceid="0">E0</button>
+        <button class="btn-toggle meid e1 active" data-ceid="1">E1</button>
+        <button class="btn-toggle meid e2 active" data-ceid="2">E2</button>
+        <button class="btn-toggle meid e3 active" data-ceid="3">E3</button>
+        <button class="btn-toggle meid e4 active" data-ceid="4">E4</button>
+        <button class="btn-toggle meid e5 active" data-ceid="5">E5</button>
+        <button class="btn-toggle meid e6 active" data-ceid="6">E6</button>
+      </div>
+    </div>
+
     <div class="ctrl-group" style="flex:1; min-width:240px; max-width:420px;">
       <div class="ctrl-label" id="searchLabel">Search (name or Acheron(E2) for exact eid)</div>
       <div class="search-wrap">
@@ -870,7 +885,8 @@ let MIN_COST_G = 0, MAX_COST_G = 32;
 
 let activeTab   = 'cost';
 let activeDims  = new Set();
-let activeMeids = new Set([0,1,2,3,4,5,6]);
+let activeMeids = new Set([0,1,2,3,4,5,6]); // team max eidolon (cost tab)
+let activeCharEids = new Set([0,1,2,3,4,5,6]); // character's own eidolon (eidolon tab)
 let searchTerm    = '';
 let costMinFilter = MIN_COST_G;
 let costMaxFilter = MAX_COST_G;
@@ -885,7 +901,7 @@ function usesCostFilters(tab) { return tab === 'cost' || tab === 'noeid'; }
 
 const TAB_DESC = {
   cost:  'Cost bracket view — one row per (Character, cost bracket, max eidolon in team). Filter by cost range and max team eidolon below.',
-  eid:   'Max eidolon view — pooled across ALL cost brackets and team eidolon combos, one row per (Character, Character\u2019s own eidolon). Cost/team-eidolon filters do not apply here.',
+  eid:   'Max eidolon view — pooled across ALL cost brackets and team eidolon combos, one row per (Character, Character\u2019s own eidolon). Filter by character eidolon below; cost/team-eidolon filters do not apply here.',
   noeid: 'No-eidolon view — one row per (Character, cost bracket), pooled across every character eidolon and every team max eidolon (same as grouping the cost bracket view by character name). Filter by cost range below.',
 };
 
@@ -896,6 +912,7 @@ function applyTabChrome() {
   document.getElementById('tabNoEidBtn').classList.toggle('active', activeTab === 'noeid');
   document.getElementById('costPanel').style.display = usesCostFilters(activeTab) ? '' : 'none';
   document.getElementById('meidCtrlGroup').style.display = activeTab === 'cost' ? '' : 'none';
+  document.getElementById('charEidCtrlGroup').style.display = activeTab === 'eid' ? '' : 'none';
   document.getElementById('tabDesc').textContent = TAB_DESC[activeTab];
   // Column filters on columns this tab doesn't have are paused (kept, not applied).
   ColumnFilter.setScope(cols().map(c => c[0]));
@@ -972,6 +989,9 @@ function recompute() {
   }
 
   candidate = candidate.filter(r => activeDims.has(r.dim_key) && ColumnFilter.passes(r));
+  if (key === 'eid') {
+    candidate = candidate.filter(r => activeCharEids.has(r.__eid));
+  }
   if (usesCostFilters(key)) {
     candidate = candidate.filter(r =>
       (key !== 'cost' || activeMeids.has(Math.round(r.max_eidolon))) &&
@@ -1019,7 +1039,10 @@ function updateMeta() {
     document.getElementById('resultsInfo').innerHTML = `Showing <span>${filteredData.length}</span> rows · cost bracket <span>${costMinFilter}→${costMaxFilter}</span>`;
   } else {
     costChip.style.display = 'none';
-    document.getElementById('resultsInfo').innerHTML = `Showing <span>${filteredData.length}</span> characters (all costs &amp; team eidolons pooled)`;
+    const eidText = activeCharEids.size < 7
+      ? ` · character eidolon <span>${[...activeCharEids].sort((a, b) => a - b).map(e => 'E' + e).join(', ')}</span>`
+      : '';
+    document.getElementById('resultsInfo').innerHTML = `Showing <span>${filteredData.length}</span> characters (all costs &amp; team eidolons pooled)${eidText}`;
   }
 }
 
@@ -1076,6 +1099,7 @@ function renderHeader() {
       if (sortCol === col) sortAsc = !sortAsc;
       else { sortCol = col; sortAsc = false; }
       recompute();
+      savePageState();
     });
   });
   // Header cells are rebuilt from scratch on every render (tab switch or
@@ -1159,6 +1183,7 @@ function setTab(tab) {
   document.querySelectorAll('#dimFilters .btn-toggle').forEach(btn =>
     btn.classList.toggle('active', activeDims.has(parseInt(btn.dataset.dim))));
   recompute();
+  savePageState();
 }
 document.getElementById('tabCostBtn').addEventListener('click', () => setTab('cost'));
 document.getElementById('tabEidBtn').addEventListener('click', () => setTab('eid'));
@@ -1179,6 +1204,15 @@ document.querySelectorAll('#meidFilters .btn-toggle').forEach(btn => {
     const e = parseFloat(btn.dataset.meid);
     if (activeMeids.has(e)) { if (activeMeids.size > 1) { activeMeids.delete(e); btn.classList.remove('active'); } }
     else { activeMeids.add(e); btn.classList.add('active'); }
+    recompute();
+  });
+});
+
+document.querySelectorAll('#charEidFilters .btn-toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const e = parseInt(btn.dataset.ceid, 10);
+    if (activeCharEids.has(e)) { if (activeCharEids.size > 1) { activeCharEids.delete(e); btn.classList.remove('active'); } }
+    else { activeCharEids.add(e); btn.classList.add('active'); }
     recompute();
   });
 });
@@ -1300,6 +1334,7 @@ function captureState() {
     tab:      activeTab,
     dims:     [...activeDims],
     meids:    [...activeMeids],
+    charEids: [...activeCharEids],
     search:   document.getElementById('searchInput')?.value || '',
     costMin:  costMinFilter,
     costMax:  costMaxFilter,
@@ -1310,8 +1345,80 @@ function captureState() {
 
 let HAS_LOADED = false;
 
+// ── Persist tab/filters/sort across refresh (HSRState provider) ───────────
+// captureState() already snapshots everything for version switches; reuse it
+// so the eidolon tab, character-eidolon buttons, and sort also survive a
+// refresh. Restore can fire before the datasets load, so the saved state is
+// stashed and handed to loadDatasets() on first load; if data won the race,
+// apply it directly.
+let pendingRestoredState = null;
+
+function savePageState() {
+  if (window.HSRState && typeof window.HSRState.save === 'function') window.HSRState.save();
+}
+
+function applyRestoredState(saved) {
+  if (!saved) return;
+  const hasNoEid = RAW.noeid.length > 0;
+  if (saved.tab === 'eid' || saved.tab === 'cost' || (saved.tab === 'noeid' && hasNoEid)) {
+    activeTab = saved.tab;
+  }
+  const validDims = new Set([...RAW.cost, ...RAW.eid].map(r => r.dim_key));
+  if (Array.isArray(saved.dims)) {
+    activeDims = new Set(saved.dims.filter(d => validDims.has(d)));
+    if (activeDims.size === 0) activeDims = new Set(RAW[activeTab].map(r => r.dim_key));
+  }
+  const validMeids = new Set(RAW.cost.map(r => Math.round(r.max_eidolon)));
+  if (Array.isArray(saved.meids)) {
+    activeMeids = new Set(saved.meids.filter(e => validMeids.has(e)));
+    if (activeMeids.size === 0) activeMeids = new Set([0,1,2,3,4,5,6]);
+  }
+  const validCharEids = new Set(RAW.eid.map(r => r.__eid).filter(e => e != null));
+  if (Array.isArray(saved.charEids)) {
+    activeCharEids = new Set(saved.charEids.filter(e => validCharEids.has(e)));
+    if (activeCharEids.size === 0) activeCharEids = new Set([0,1,2,3,4,5,6]);
+  }
+  if (typeof saved.search === 'string') {
+    document.getElementById('searchInput').value = saved.search;
+    searchTerm = saved.search.trim().toLowerCase();
+  }
+  if (typeof saved.costMin === 'number') costMinFilter = Math.max(MIN_COST_G, Math.min(saved.costMin, MAX_COST_G - 4));
+  if (typeof saved.costMax === 'number') costMaxFilter = Math.max(MIN_COST_G + 4, Math.min(saved.costMax, MAX_COST_G));
+  if (saved.sortCol && RAW[activeTab][0] && saved.sortCol in RAW[activeTab][0]) sortCol = saved.sortCol;
+  if (typeof saved.sortAsc === 'boolean') sortAsc = saved.sortAsc;
+
+  document.querySelectorAll('#dimFilters .btn-toggle').forEach(btn =>
+    btn.classList.toggle('active', activeDims.has(parseInt(btn.dataset.dim))));
+  document.querySelectorAll('#meidFilters .btn-toggle').forEach(btn =>
+    btn.classList.toggle('active', activeMeids.has(parseInt(btn.dataset.meid))));
+  document.querySelectorAll('#charEidFilters .btn-toggle').forEach(btn =>
+    btn.classList.toggle('active', activeCharEids.has(parseInt(btn.dataset.ceid, 10))));
+  minSlider.value = costMinFilter; maxSlider.value = costMaxFilter;
+  document.getElementById('minCostLabel').textContent = costMinFilter;
+  document.getElementById('maxCostLabel').textContent = costMaxFilter;
+  sliderFill(minSlider); sliderFill(maxSlider);
+  applyTabChrome();
+  recompute();
+}
+
+function registerPageState() {
+  if (!window.HSRState || typeof window.HSRState.register !== 'function') return;
+  window.HSRState.register({
+    key: 'byCostCharactersState',
+    get: () => captureState(),
+    set: saved => {
+      pendingRestoredState = saved;
+      if (HAS_LOADED) applyRestoredState(saved);
+    },
+  });
+}
+// HSRState is included after this script; registering on DOMContentLoaded
+// still beats its own init() pass (same pattern as Teams).
+if (window.HSRState) registerPageState();
+else document.addEventListener('DOMContentLoaded', registerPageState);
+
 async function loadDatasets(costFilename, eidFilename, noEidFilename) {
-  const savedState = HAS_LOADED ? captureState() : null; // first load → defaults; version switch → carry over state
+  const savedState = HAS_LOADED ? captureState() : pendingRestoredState; // first load → restored refresh state (or defaults); version switch → carry over state
   // The no-eidolon file is optional (older versions may not have it) — a missing
   // file just hides the third tab instead of failing the whole page load.
   const [costData, eidData, noEidData] = await Promise.all([
@@ -1334,9 +1441,11 @@ async function loadDatasets(costFilename, eidFilename, noEidFilename) {
   // Defaults for a fresh page load: all dims, all max-eidolons, full cost range.
   const validDims  = new Set([...RAW.cost, ...RAW.eid].map(r => r.dim_key));
   const validMeids = new Set(RAW.cost.map(r => Math.round(r.max_eidolon)));
+  const validCharEids = new Set(RAW.eid.map(r => r.__eid).filter(e => e != null));
 
   activeDims  = new Set(RAW[activeTab].map(r => r.dim_key));
   activeMeids = new Set([0,1,2,3,4,5,6]);
+  activeCharEids = new Set([0,1,2,3,4,5,6]);
   searchTerm  = '';
   sortCol     = 'Appearance_Rate_pct';
   sortAsc     = false;
@@ -1357,6 +1466,10 @@ async function loadDatasets(costFilename, eidFilename, noEidFilename) {
       activeMeids = new Set(savedState.meids.filter(e => validMeids.has(e)));
       if (activeMeids.size === 0) activeMeids = new Set([0,1,2,3,4,5,6]);
     }
+    if (Array.isArray(savedState.charEids)) {
+      activeCharEids = new Set(savedState.charEids.filter(e => validCharEids.has(e)));
+      if (activeCharEids.size === 0) activeCharEids = new Set([0,1,2,3,4,5,6]);
+    }
     if (typeof savedState.search === 'string') {
       searchInputEl.value = savedState.search;
       searchTerm = savedState.search.trim().toLowerCase();
@@ -1371,6 +1484,8 @@ async function loadDatasets(costFilename, eidFilename, noEidFilename) {
     btn.classList.toggle('active', activeDims.has(parseInt(btn.dataset.dim))));
   document.querySelectorAll('#meidFilters .btn-toggle').forEach(btn =>
     btn.classList.toggle('active', activeMeids.has(parseInt(btn.dataset.meid))));
+  document.querySelectorAll('#charEidFilters .btn-toggle').forEach(btn =>
+    btn.classList.toggle('active', activeCharEids.has(parseInt(btn.dataset.ceid, 10))));
 
   minSlider.min = MIN_COST_G; minSlider.max = MAX_COST_G - 4; minSlider.value = costMinFilter;
   maxSlider.min = MIN_COST_G + 4; maxSlider.max = MAX_COST_G; maxSlider.value = costMaxFilter;

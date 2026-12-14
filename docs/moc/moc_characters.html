@@ -686,6 +686,103 @@
     color: #fca5a5; border-color: #f87171; background: rgba(248,113,113,0.08);
   }
   @media (max-width: 520px) { .state-reset-btn .state-reset-label { display: none; } }
+  /* ── Table UI: sticky identity/header, filter toolbar, column picker ──
+     Shared by the Characters and Teams templates (see _table_ui_script). */
+  .header { margin-bottom: 14px; padding-bottom: 12px; }
+  .table-toolbar {
+    position: relative; z-index: 30;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 10px;
+  }
+  .toolbar-btn {
+    background: var(--bg2); border: 1px solid var(--border2); color: var(--accent2);
+    font-family: 'Rajdhani', sans-serif; font-size: 13px; font-weight: 700;
+    border-radius: 5px; padding: 6px 12px; cursor: pointer; white-space: nowrap;
+    min-height: 34px;
+  }
+  .toolbar-btn:hover, .toolbar-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+  .toolbar-chips { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; flex: 1; min-width: 120px; }
+  .toolbar-chip {
+    font-family: 'Share Tech Mono', monospace; font-size: 10.5px; color: var(--text2);
+    border: 1px solid var(--border2); background: rgba(56,189,248,0.06);
+    border-radius: 10px; padding: 2px 8px; white-space: nowrap;
+  }
+  .toolbar-chip.guardrail { color: var(--gold); border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.07); }
+  .toolbar-search { flex: 1 1 200px; max-width: 340px; }
+  .toolbar-search .ctrl-label { display: none; }
+  .toolbar-search .search-wrap { min-width: 0; max-width: none; }
+  .guardrail-toggle {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    font-family: 'Share Tech Mono', monospace; font-size: 10.5px; color: var(--text2);
+    border: 1px solid var(--border); border-radius: 5px; padding: 6px 9px; min-height: 34px;
+    user-select: none; white-space: nowrap;
+  }
+  .guardrail-toggle input { accent-color: var(--gold); width: 15px; height: 15px; cursor: pointer; }
+  .filter-panel { margin-bottom: 4px; }
+  .filter-panel[hidden] { display: none; }
+  .filter-panel .controls { margin-bottom: 12px; }
+
+  .columns-panel {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
+    background: var(--panel2); border: 1px solid var(--border2); border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55); padding: 12px;
+    width: min(300px, calc(100vw - 24px)); max-height: 60vh; overflow-y: auto;
+  }
+  .columns-panel[hidden] { display: none; }
+  .columns-panel-title {
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 8px;
+  }
+  .columns-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .columns-item {
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+    font-size: 12.5px; color: var(--text2); padding: 4px 2px; border-radius: 4px;
+  }
+  .columns-item:hover { background: rgba(56,189,248,0.07); color: var(--text); }
+  .columns-item input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; }
+  .columns-item input:disabled { cursor: default; opacity: 0.55; }
+  .columns-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .columns-actions button {
+    flex: 1; background: var(--bg2); border: 1px solid var(--border2); color: var(--text2);
+    font-family: 'Rajdhani', sans-serif; font-size: 12.5px; font-weight: 700;
+    border-radius: 5px; padding: 6px 8px; cursor: pointer; min-height: 32px;
+  }
+  .columns-actions button:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Sticky header row inside the virtual-scroll container */
+  .table-scroll thead th {
+    position: sticky; top: 0; z-index: 5; background: var(--panel2);
+    box-shadow: 0 2px 0 var(--border2);
+  }
+  /* Sticky identity column: name stays put while metrics pan underneath */
+  .table-scroll th.identity-cell, .table-scroll td.identity-cell {
+    position: sticky; left: 0; z-index: 4; background: var(--panel);
+    box-shadow: 10px 0 14px -10px rgba(0,0,0,0.75);
+  }
+  .table-scroll thead th.identity-cell { z-index: 7; background: var(--panel2); }
+  .table-scroll tbody tr:hover td.identity-cell { background: #182238; }
+
+  @media (max-width: 700px) {
+    .container { padding: 12px; }
+    .header h1 { font-size: 26px; }
+    .header-meta { gap: 8px; }
+    .meta-chip { min-width: 72px; padding: 6px 10px; }
+    .meta-chip .val { font-size: 18px; }
+    .table-toolbar { gap: 6px; padding: 7px 8px; }
+    .toolbar-search { order: 5; flex-basis: 100%; max-width: none; }
+    .guardrail-toggle { font-size: 10px; }
+    .columns-list { grid-template-columns: 1fr 1fr; }
+    /* Compact identity cells so name + first metrics share the screen */
+    .char-cell { min-width: 128px; }
+    .char-tags { display: none; }
+    .team-cell { min-width: 168px; max-width: 220px; }
+    .team-name { max-width: 104px; }
+    .rate-bar-wrap { min-width: 56px; }
+    .rate-bar-bg { display: none; }
+    .rate-val { min-width: 0; }
+    td, th { padding-left: 8px; padding-right: 8px; }
+  }
 </style>
 </head>
 <body>
@@ -769,6 +866,28 @@
     </div>
   </div>
 
+  <!-- Compact toolbar: filters collapse behind the toggle so data is on the
+       first screen; active filters stay visible as chips. Search is moved
+       into this bar by _table_ui_script. -->
+  <div class="table-toolbar" id="tableToolbar">
+    <button class="toolbar-btn" id="filterToggleBtn" type="button" aria-expanded="false" aria-controls="filterPanel">Filters ▸</button>
+    <div class="toolbar-chips" id="toolbarChips" aria-live="polite"></div>
+    <label class="guardrail-toggle" title="When sorting by Median/Avg, hide rows with fewer than 10 samples so a 1-sample row cannot top a performance ranking. Uncheck to see every row.">
+      <input type="checkbox" id="perfGuardrailToggle" checked/>
+      <span>Min 10 samples on Avg/Median sort</span>
+    </label>
+    <button class="toolbar-btn" id="columnsBtn" type="button" aria-expanded="false" aria-controls="columnsPanel">Columns</button>
+    <div class="columns-panel" id="columnsPanel" hidden>
+      <div class="columns-panel-title">Visible columns</div>
+      <div class="columns-list" id="columnsList"></div>
+      <div class="columns-actions">
+        <button type="button" id="columnsDefaultBtn">Default for screen</button>
+        <button type="button" id="columnsAllBtn">Show all</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-panel" id="filterPanel">
   <div class="controls">
 
     <!-- Dimension filter -->
@@ -822,6 +941,7 @@
     </div>
 
   </div>
+  </div><!-- /filterPanel -->
 
   <div class="results-info" id="resultsInfo">Loading…</div>
   <div class="pd-legend" id="prevDiffLegend" hidden></div>
@@ -832,27 +952,27 @@
       <table id="mainTable">
         <thead>
           <tr>
-            <th class="lc-th" title="Expand a row to see its light cones"></th>
-            <th class="num">#</th>
-            <th data-col="dim_key">Node</th>
-            <th data-col="eid_range_key">Eid. Range</th>
-            <th data-col="Character">Character</th>
-            <th data-col="Appearance_Rate_pct" class="num sorted">App. Rate %</th>
-            <th data-col="Samples" class="num">Samples</th>
-            <th data-col="Sustain_Percentage" class="num">Sustain %</th>
-            <th data-col="Full_Clear_Rate_pct" class="num">Full Star %</th>
-            <th data-col="Total_Full_Clears" class="num">FS N</th>
-            <th data-col="Min_Score" class="num">Min</th>
-            <th data-col="Percentile_25" class="num">P25</th>
-            <th data-col="Median_Score" class="num">Median</th>
-            <th data-col="Percentile_75" class="num">P75</th>
-            <th data-col="Average_Score" class="num">Avg</th>
-            <th data-col="Max_Score" class="num">Max</th>
-            <th data-col="Std_Dev" class="num">σ</th>
-            <th data-col="Eidolon_0_pct" class="num">E0 %</th>
-            <th>Eid. Dist</th>
-            <th data-col="Eidolon_6_pct" class="num">E6 %</th>
-            <th class="num">Dist</th>
+            <th class="lc-th" data-colkey="expander" data-collabel="Light cones" title="Expand a row to see its light cones"></th>
+            <th class="num" data-colkey="rank">#</th>
+            <th data-col="dim_key" data-colkey="dim">Node</th>
+            <th data-col="eid_range_key" data-colkey="eid_range">Eid. Range</th>
+            <th data-col="Character" data-colkey="character" class="identity-cell">Character</th>
+            <th data-col="Appearance_Rate_pct" data-colkey="app_rate" class="num sorted">App. Rate %</th>
+            <th data-col="Samples" data-colkey="samples" class="num">Samples</th>
+            <th data-col="Sustain_Percentage" data-colkey="sustain" class="num">Sustain %</th>
+            <th data-col="Full_Clear_Rate_pct" data-colkey="full_star" class="num">Full Star %</th>
+            <th data-col="Total_Full_Clears" data-colkey="fs_n" class="num">FS N</th>
+            <th data-col="Min_Score" data-colkey="min" class="num">Min</th>
+            <th data-col="Percentile_25" data-colkey="p25" class="num">P25</th>
+            <th data-col="Median_Score" data-colkey="median" class="num">Median</th>
+            <th data-col="Percentile_75" data-colkey="p75" class="num">P75</th>
+            <th data-col="Average_Score" data-colkey="avg" class="num">Avg</th>
+            <th data-col="Max_Score" data-colkey="max" class="num">Max</th>
+            <th data-col="Std_Dev" data-colkey="sigma" class="num">σ</th>
+            <th data-col="Eidolon_0_pct" data-colkey="e0" class="num">E0 %</th>
+            <th data-colkey="eid_dist">Eid. Dist</th>
+            <th data-col="Eidolon_6_pct" data-colkey="e6" class="num">E6 %</th>
+            <th class="num" data-colkey="dist">Dist</th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
@@ -886,6 +1006,243 @@
   </div>
 </div>
 <div class="dist-tooltip" id="distTooltip"></div>
+<script>
+/* ── Table UI (Characters + Teams) ─────────────────────────────────────────
+   1. Collapsible filter panel behind a compact toolbar with active-filter
+      chips (data visible on the first screen).
+   2. Column picker with a mobile default column set (identity, App Rate,
+      Samples, Full Star %, Median, Avg); desktop shows everything.
+      Choices persist per page in localStorage.
+   3. Sample-size guardrail for performance sorts (Median/Avg): rows with
+      fewer than MIN_SAMPLES samples are hidden while such a sort is active,
+      unless the toolbar toggle is unchecked.
+   4. Best-first initial sort direction (performance: lower cycles in
+      MOC/Anomaly, higher score in PF/APOC — caller passes lowerIsBetter).
+   Sticky identity column + sticky header are pure CSS (_table_ui_style).
+   Pages call TableUI.init({...}) once and TableUI.refreshChips() from
+   their recompute(). */
+(function () {
+  'use strict';
+
+  var MIN_SAMPLES = 10;
+  var MOBILE_MQ = '(max-width: 700px)';
+  var cfg = null;
+  var guardrailOn = true;
+  var hiddenCols = new Set();
+
+  function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function lsSet(key, val) { try { localStorage.setItem(key, val); } catch (e) { /* private mode */ } }
+  function lsRemove(key) { try { localStorage.removeItem(key); } catch (e) { /* private mode */ } }
+  function colsKey() { return 'hsrTableCols:v1:' + location.pathname; }
+  function guardKey() { return 'hsrPerfGuardrail:v1:' + location.pathname; }
+  function panelKey() { return 'hsrFilterPanel:v1:' + location.pathname; }
+
+  // ── Column visibility ───────────────────────────────────────────────────
+  function allColKeys() {
+    return Array.prototype.map.call(
+      document.querySelectorAll('#mainTable thead th[data-colkey]'),
+      function (th) { return th.dataset.colkey; });
+  }
+  function defaultHidden() {
+    if (!window.matchMedia(MOBILE_MQ).matches) return new Set();
+    var keep = new Set(cfg.mobileCols);
+    return new Set(allColKeys().filter(function (k) { return !keep.has(k); }));
+  }
+  function applyColumns() {
+    var style = document.getElementById('tableUiColStyle');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'tableUiColStyle';
+      document.head.appendChild(style);
+    }
+    style.textContent = Array.from(hiddenCols).map(function (k) {
+      return '#mainTable th[data-colkey="' + k + '"], #mainTable td[data-colkey="' + k + '"] { display: none; }';
+    }).join('\n');
+    // Sync picker checkboxes
+    document.querySelectorAll('#columnsList input[data-colkey]').forEach(function (cb) {
+      cb.checked = !hiddenCols.has(cb.dataset.colkey);
+    });
+  }
+  function setHidden(next, persist) {
+    hiddenCols = new Set(next);
+    hiddenCols.delete(cfg.identityCol); // identity is always visible (sticky)
+    applyColumns();
+    if (persist) lsSet(colsKey(), JSON.stringify(Array.from(hiddenCols)));
+  }
+  function buildColumnPicker() {
+    var list = document.getElementById('columnsList');
+    if (!list) return;
+    list.innerHTML = '';
+    document.querySelectorAll('#mainTable thead th[data-colkey]').forEach(function (th) {
+      var key = th.dataset.colkey;
+      var label = (th.dataset.collabel || th.textContent || key)
+        .replace(/[⚲▾↓↑]/g, '').trim() || key;
+      var item = document.createElement('label');
+      item.className = 'columns-item';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.dataset.colkey = key;
+      cb.checked = !hiddenCols.has(key);
+      if (key === cfg.identityCol) { cb.disabled = true; cb.title = 'Always visible'; }
+      cb.addEventListener('change', function () {
+        var next = new Set(hiddenCols);
+        if (cb.checked) next.delete(key); else next.add(key);
+        setHidden(next, true);
+      });
+      item.appendChild(cb);
+      item.appendChild(document.createTextNode(label));
+      list.appendChild(item);
+    });
+  }
+
+  // ── Filter panel collapse + chips ───────────────────────────────────────
+  function setPanelOpen(open, persist) {
+    var panel = document.getElementById('filterPanel');
+    var btn = document.getElementById('filterToggleBtn');
+    if (!panel || !btn) return;
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.textContent = open ? 'Filters ▾' : 'Filters ▸';
+    if (persist) lsSet(panelKey(), open ? '1' : '0');
+  }
+  function refreshChips() {
+    var wrap = document.getElementById('toolbarChips');
+    if (!wrap || !cfg) return;
+    var chips = [];
+    try { chips = cfg.getChips ? cfg.getChips() : []; } catch (e) { chips = []; }
+    var sortCol = cfg.getSortCol ? cfg.getSortCol() : null;
+    if (guardrailApplies(sortCol)) {
+      chips.push({ text: 'Performance sort · min ' + MIN_SAMPLES + ' samples', cls: 'guardrail' });
+    }
+    wrap.innerHTML = chips.map(function (c) {
+      var text = typeof c === 'string' ? c : c.text;
+      var cls = (typeof c === 'object' && c.cls) ? ' ' + c.cls : '';
+      var span = document.createElement('span');
+      span.className = 'toolbar-chip' + cls;
+      span.textContent = text;
+      return span.outerHTML;
+    }).join('');
+  }
+
+  // ── Performance-sort guardrail ──────────────────────────────────────────
+  function isPerfCol(col) { return cfg && cfg.perfCols.indexOf(col) !== -1; }
+  function guardrailApplies(col) { return guardrailOn && isPerfCol(col); }
+  function passesGuardrail(row, col) {
+    return !guardrailApplies(col) || (row.Samples || 0) >= MIN_SAMPLES;
+  }
+  // First click on a header sorts best-first: performance metrics respect
+  // the mode's direction, text columns A→Z, everything else high→low.
+  function initialSortAsc(col) {
+    if (isPerfCol(col)) return !!cfg.lowerIsBetter;
+    if (cfg.textCols && cfg.textCols.indexOf(col) !== -1) return true;
+    return false;
+  }
+
+  function init(config) {
+    cfg = config;
+
+    // Move the page search box into the toolbar so it stays reachable
+    // while the filter panel is collapsed.
+    var toolbar = document.getElementById('tableToolbar');
+    var search = document.getElementById('searchInput');
+    if (toolbar && search) {
+      var group = search.closest('.ctrl-group');
+      if (group) {
+        group.classList.add('toolbar-search');
+        var chips = document.getElementById('toolbarChips');
+        toolbar.insertBefore(group, chips ? chips.nextSibling : null);
+      }
+    }
+
+    // Filter panel: collapsed by default (data first), remembered per page.
+    setPanelOpen(lsGet(panelKey()) === '1', false);
+    var toggleBtn = document.getElementById('filterToggleBtn');
+    if (toggleBtn) toggleBtn.addEventListener('click', function () {
+      var panel = document.getElementById('filterPanel');
+      setPanelOpen(panel.hidden, true);
+    });
+
+    // Guardrail toggle (default on, remembered per page).
+    guardrailOn = lsGet(guardKey()) !== '0';
+    var gToggle = document.getElementById('perfGuardrailToggle');
+    if (gToggle) {
+      gToggle.checked = guardrailOn;
+      gToggle.addEventListener('change', function () {
+        guardrailOn = gToggle.checked;
+        lsSet(guardKey(), guardrailOn ? '1' : '0');
+        if (cfg.onGuardrailChange) cfg.onGuardrailChange();
+        refreshChips();
+      });
+    }
+
+    // Columns: saved choice wins; otherwise mobile default set / desktop all.
+    var saved = lsGet(colsKey());
+    if (saved) {
+      try { setHidden(new Set(JSON.parse(saved)), false); }
+      catch (e) { setHidden(defaultHidden(), false); }
+    } else {
+      setHidden(defaultHidden(), false);
+    }
+    buildColumnPicker();
+    applyColumns();
+
+    var colsBtn = document.getElementById('columnsBtn');
+    var colsPanel = document.getElementById('columnsPanel');
+    if (colsBtn && colsPanel) {
+      colsBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = colsPanel.hidden;
+        colsPanel.hidden = !open;
+        colsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      colsPanel.addEventListener('click', function (e) { e.stopPropagation(); });
+      document.addEventListener('click', function () {
+        colsPanel.hidden = true;
+        colsBtn.setAttribute('aria-expanded', 'false');
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          colsPanel.hidden = true;
+          colsBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+    var defBtn = document.getElementById('columnsDefaultBtn');
+    if (defBtn) defBtn.addEventListener('click', function () { setHidden(defaultHidden(), true); });
+    var allBtn = document.getElementById('columnsAllBtn');
+    if (allBtn) allBtn.addEventListener('click', function () { setHidden(new Set(), true); });
+
+    refreshChips();
+  }
+
+  // "Restore defaults" (see _state_save_script): forget the TableUI keys and
+  // put columns / guardrail / panel back to defaults in-page. The caller
+  // reloads right after, but applying here too keeps the page consistent
+  // even if that reload is ever dropped.
+  function reset() {
+    lsRemove(colsKey());
+    lsRemove(guardKey());
+    lsRemove(panelKey());
+    guardrailOn = true;
+    var gToggle = document.getElementById('perfGuardrailToggle');
+    if (gToggle) gToggle.checked = true;
+    if (cfg) setHidden(defaultHidden(), false);
+    setPanelOpen(false, false);
+    refreshChips();
+    if (cfg && cfg.onGuardrailChange) cfg.onGuardrailChange();
+  }
+
+  window.TableUI = {
+    init: init,
+    reset: reset,
+    refreshChips: refreshChips,
+    passesGuardrail: passesGuardrail,
+    guardrailApplies: guardrailApplies,
+    initialSortAsc: initialSortAsc,
+    MIN_SAMPLES: MIN_SAMPLES,
+  };
+})();
+</script>
 <script>
 const ICONS            = {"The Herta": "assets/icons/the_herta.webp", "Lightning Trailblazer": "assets/icons/lightning_trailblazer.webp", "Ice Trailblazer": "assets/icons/ice_trailblazer.webp", "Imaginary Trailblazer": "assets/icons/imaginary_trailblazer.webp", "Physical Trailblazer": "assets/icons/physical_trailblazer.webp", "Fire Trailblazer": "assets/icons/fire_trailblazer.webp", "Hyacine": "assets/icons/hyacine.webp", "Phainon": "assets/icons/phainon.webp", "Castorice": "assets/icons/castorice.webp", "Cipher": "assets/icons/cipher.webp", "Anaxa": "assets/icons/anaxa.webp", "Mydei": "assets/icons/mydei.webp", "Tribbie": "assets/icons/tribbie.webp", "Hysilens": "assets/icons/hysilens.webp", "The Dahlia": "assets/icons/the_dahlia.webp", "Ruan Mei": "assets/icons/ruan_mei.webp", "Sunday": "assets/icons/sunday.webp", "Robin": "assets/icons/robin.webp", "Acheron": "assets/icons/acheron.webp", "Black Swan": "assets/icons/black_swan.webp", "Sparkle": "assets/icons/sparkle.webp", "Aglaea": "assets/icons/aglaea.webp", "Boothill": "assets/icons/boothill.webp", "Jade": "assets/icons/jade.webp", "Firefly": "assets/icons/firefly.webp", "Rappa": "assets/icons/rappa.webp", "Jingliu": "assets/icons/jingliu.webp", "Yunli": "assets/icons/yunli.webp", "Kafka": "assets/icons/kafka.webp", "Dan Heng • Permansor Terrae": "assets/icons/dan_heng_permansor_terrae.webp", "Cerydra": "assets/icons/cerydra.webp", "Guinaifen": "assets/icons/guinaifen.webp", "Feixiao": "assets/icons/feixiao.webp", "Dr. Ratio": "assets/icons/dr_ratio.webp", "Aventurine": "assets/icons/aventurine.webp", "Fu Xuan": "assets/icons/fu_xuan.webp", "Luocha": "assets/icons/luocha.webp", "Topaz & Numby": "assets/icons/topaz_numby.webp", "Seele": "assets/icons/seele.webp", "Bronya": "assets/icons/bronya.webp", "Silver Wolf": "assets/icons/silver_wolf.webp", "Jing Yuan": "assets/icons/jing_yuan.webp", "Gepard": "assets/icons/gepard.webp", "Yanqing": "assets/icons/yanqing.webp", "Cyrene": "assets/icons/cyrene.webp", "Evernight": "assets/icons/evernight.webp", "Huohuo": "assets/icons/huohuo.webp", "Blade": "assets/icons/blade.webp", "Dan Heng • Imbibitor Lunae": "assets/icons/dan_heng_imbibitor_lunae.webp", "Argenti": "assets/icons/argenti.webp", "Lingsha": "assets/icons/lingsha.webp", "Fugue": "assets/icons/fugue.webp", "Clara": "assets/icons/clara.webp", "Dan Heng": "assets/icons/dan_heng.webp", "Sparxie": "assets/icons/sparxie.webp", "Himeko": "assets/icons/himeko.webp", "Jiaoqiu": "assets/icons/jiaoqiu.webp", "Sampo": "assets/icons/sampo.webp", "Luka": "assets/icons/luka.webp", "Imaginary March 7th": "assets/icons/imaginary_march_7th.webp", "Tingyun": "assets/icons/tingyun.webp", "Xueyi": "assets/icons/xueyi.webp", "Welt": "assets/icons/welt.webp", "Bailu": "assets/icons/bailu.webp", "Herta": "assets/icons/herta.webp", "Pela": "assets/icons/pela.webp", "Yukong": "assets/icons/yukong.webp", "Asta": "assets/icons/asta.webp", "Hook": "assets/icons/hook.webp", "Gallagher": "assets/icons/gallagher.webp", "Saber": "assets/icons/saber.webp", "Archer": "assets/icons/archer.webp", "Yao Guang": "assets/icons/yao_guang.webp", "Ashveil": "assets/icons/ashveil.webp", "Qingque": "assets/icons/qingque.webp", "Lynx": "assets/icons/lynx.webp", "Silver Wolf LV.999": "assets/icons/silver_wolf_lv999.webp", "Natasha": "assets/icons/natasha.webp", "Evanescia": "assets/icons/evanescia.webp", "Arlan": "assets/icons/arlan.webp", "Serval": "assets/icons/serval.webp", "Moze": "assets/icons/moze.webp", "Misha": "assets/icons/misha.webp", "Sushang": "assets/icons/sushang.webp", "Hanya": "assets/icons/hanya.webp", "Mortenax Blade": "assets/icons/mortenax_blade.webp", "Ice March 7th": "assets/icons/ice_march_7th.webp", "Himeko • Nova": "assets/icons/himeko_nova.webp", "Rin Tohsaka": "assets/icons/rin_tohsaka.webp", "Gilgamesh": "assets/icons/gilgamesh.webp", "Robin • Summeretto": "assets/icons/robin_summeretto.webp", "Aventurine • Waveflair": "assets/icons/aventurine_waveflair.webp", "Pearl": "assets/icons/pearl.webp", "Aeon ★ Aha": "assets/icons/aeon_aha.webp"};
 const DIM_FIELD        = 'node';
@@ -924,6 +1281,7 @@ function recompute() {
     if (!activeDims.has(r.dim_key)) return false;
     if (!IS_LEGACY && !activeRanges.has(r.eid_range_key)) return false;
     if (!ColumnFilter.passes(r)) return false;
+    if (!TableUI.passesGuardrail(r, sortCol)) return false;
     return true;
   });
 
@@ -937,6 +1295,7 @@ function recompute() {
 
   rebuildRowOffsets();
   updateMeta();
+  TableUI.refreshChips();
   document.querySelector('.table-scroll').scrollTop = 0;
   renderViewport();
 }
@@ -1005,36 +1364,36 @@ function eidCls(at, upto)   { return `eid-range-badge at${at}${at === upto ? ' e
 
 function distBtnHTML(r, fIdx) {
   const hasDist = r && Array.isArray(r.Scores_Distributions) && r.Scores_Distributions.length > 0;
-  return `<td class="num"><button class="dist-btn${hasDist ? '' : ' disabled'}" data-fidx="${fIdx}" type="button" title="View score distribution"${hasDist ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>Dist</button></td>`;
+  return `<td class="num" data-colkey="dist"><button class="dist-btn${hasDist ? '' : ' disabled'}" data-fidx="${fIdx}" type="button" title="View score distribution"${hasDist ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>Dist</button></td>`;
 }
 
 function rowHTML(r, rank, fIdx) {
   const ratePct = Math.min(100, (r.Appearance_Rate_pct / MAX_RATE) * 100);
   const at = r.at_eidolon_level, upto = r.up_to_eidolon_level;
-  const eidRangeCell = IS_LEGACY ? '' : `<td><span class="${eidCls(at,upto)}">${eidLabel(at,upto)}</span></td>`;
+  const eidRangeCell = IS_LEGACY ? '' : `<td data-colkey="eid_range"><span class="${eidCls(at,upto)}">${eidLabel(at,upto)}</span></td>`;
   const eidCols = IS_LEGACY ? '' : `
-    <td class="num"><span class="score-num">${fmtPct(r['Eidolon_0_pct'])}</span>${PrevDiff.delta(r,'Eidolon_0_pct',1)}</td>
-    <td>${eidDistHtml(r)}</td>
-    <td class="num"><span class="score-num">${fmtPct(r['Eidolon_6_pct'])}</span>${PrevDiff.delta(r,'Eidolon_6_pct',1)}</td>`;
+    <td class="num" data-colkey="e0"><span class="score-num">${fmtPct(r['Eidolon_0_pct'])}</span>${PrevDiff.delta(r,'Eidolon_0_pct',1)}</td>
+    <td data-colkey="eid_dist">${eidDistHtml(r)}</td>
+    <td class="num" data-colkey="e6"><span class="score-num">${fmtPct(r['Eidolon_6_pct'])}</span>${PrevDiff.delta(r,'Eidolon_6_pct',1)}</td>`;
 
   return `<tr${LC.isOpen(r) ? ' class="lc-open"' : ''}>
     ${LC.toggleCellHtml(r, fIdx)}
-    <td class="rank-cell${rank<=3?' top3':''}">${rank}</td>
-    <td><span class="dim-badge d${r.dim_key}">${r.dim_key}</span></td>
+    <td class="rank-cell${rank<=3?' top3':''}" data-colkey="rank">${rank}</td>
+    <td data-colkey="dim"><span class="dim-badge d${r.dim_key}">${r.dim_key}</span></td>
     ${eidRangeCell}
-    <td><div class="char-cell">${r._iconHtml}<div class="char-info"><span class="char-name">${r.Character}${PrevDiff.newBadge(r)}</span><div class="char-tags">${rarityTag(r.rarity)}${elTag(r.element)}${pathTag(r.path)}${roleTag(r.role)}</div></div></div></td>
-    <td class="num"><div class="rate-bar-wrap"><div class="rate-bar-bg"><div class="rate-bar-fill" style="width:${ratePct.toFixed(1)}%"></div></div><span class="rate-val">${fmtPct(r.Appearance_Rate_pct,2)}</span>${PrevDiff.delta(r,'Appearance_Rate_pct',2)}</div></td>
-    <td class="num"><span class="score-num samp">${fmtInt(r.Samples)}</span>${PrevDiff.delta(r,'Samples',0)}</td>
-    <td class="num"><span class="sustain-pct">${fmtPct(r.Sustain_Percentage)}</span>${PrevDiff.delta(r,'Sustain_Percentage',1)}</td>
-    <td class="num"><span class="fullstar-pct ${fullStarCls(r.Full_Clear_Rate_pct)}">${fmtPct(r.Full_Clear_Rate_pct)}</span>${PrevDiff.delta(r,'Full_Clear_Rate_pct',1)}</td>
-    <td class="num"><span class="score-num">${fmtInt(r.Total_Full_Clears)}</span>${PrevDiff.delta(r,'Total_Full_Clears',0)}</td>
-    <td class="num"><span class="score-num">${fmtNum(r.Min_Score,1)}</span>${PrevDiff.delta(r,'Min_Score',1)}</td>
-    <td class="num"><span class="score-num">${fmtNum(r.Percentile_25,1)}</span>${PrevDiff.delta(r,'Percentile_25',1)}</td>
-    <td class="num"><span class="score-num median">${fmtNum(r.Median_Score,1)}</span>${PrevDiff.delta(r,'Median_Score',1)}</td>
-    <td class="num"><span class="score-num">${fmtNum(r.Percentile_75,1)}</span>${PrevDiff.delta(r,'Percentile_75',1)}</td>
-    <td class="num"><span class="score-num avg">${fmtNum(r.Average_Score,2)}</span>${PrevDiff.delta(r,'Average_Score',2)}</td>
-    <td class="num"><span class="score-num maxv">${fmtNum(r.Max_Score,1)}</span>${PrevDiff.delta(r,'Max_Score',1)}</td>
-    <td class="num"><span class="score-num std">${fmtNum(r.Std_Dev,2)}</span>${PrevDiff.delta(r,'Std_Dev',2)}</td>
+    <td class="identity-cell" data-colkey="character"><div class="char-cell">${r._iconHtml}<div class="char-info"><span class="char-name">${r.Character}${PrevDiff.newBadge(r)}</span><div class="char-tags">${rarityTag(r.rarity)}${elTag(r.element)}${pathTag(r.path)}${roleTag(r.role)}</div></div></div></td>
+    <td class="num" data-colkey="app_rate"><div class="rate-bar-wrap"><div class="rate-bar-bg"><div class="rate-bar-fill" style="width:${ratePct.toFixed(1)}%"></div></div><span class="rate-val">${fmtPct(r.Appearance_Rate_pct,2)}</span>${PrevDiff.delta(r,'Appearance_Rate_pct',2)}</div></td>
+    <td class="num" data-colkey="samples"><span class="score-num samp">${fmtInt(r.Samples)}</span>${PrevDiff.delta(r,'Samples',0)}</td>
+    <td class="num" data-colkey="sustain"><span class="sustain-pct">${fmtPct(r.Sustain_Percentage)}</span>${PrevDiff.delta(r,'Sustain_Percentage',1)}</td>
+    <td class="num" data-colkey="full_star"><span class="fullstar-pct ${fullStarCls(r.Full_Clear_Rate_pct)}">${fmtPct(r.Full_Clear_Rate_pct)}</span>${PrevDiff.delta(r,'Full_Clear_Rate_pct',1)}</td>
+    <td class="num" data-colkey="fs_n"><span class="score-num">${fmtInt(r.Total_Full_Clears)}</span>${PrevDiff.delta(r,'Total_Full_Clears',0)}</td>
+    <td class="num" data-colkey="min"><span class="score-num">${fmtNum(r.Min_Score,1)}</span>${PrevDiff.delta(r,'Min_Score',1)}</td>
+    <td class="num" data-colkey="p25"><span class="score-num">${fmtNum(r.Percentile_25,1)}</span>${PrevDiff.delta(r,'Percentile_25',1)}</td>
+    <td class="num" data-colkey="median"><span class="score-num median">${fmtNum(r.Median_Score,1)}</span>${PrevDiff.delta(r,'Median_Score',1)}</td>
+    <td class="num" data-colkey="p75"><span class="score-num">${fmtNum(r.Percentile_75,1)}</span>${PrevDiff.delta(r,'Percentile_75',1)}</td>
+    <td class="num" data-colkey="avg"><span class="score-num avg">${fmtNum(r.Average_Score,2)}</span>${PrevDiff.delta(r,'Average_Score',2)}</td>
+    <td class="num" data-colkey="max"><span class="score-num maxv">${fmtNum(r.Max_Score,1)}</span>${PrevDiff.delta(r,'Max_Score',1)}</td>
+    <td class="num" data-colkey="sigma"><span class="score-num std">${fmtNum(r.Std_Dev,2)}</span>${PrevDiff.delta(r,'Std_Dev',2)}</td>
     ${eidCols}
     ${distBtnHTML(r, fIdx)}
   </tr>`;
@@ -1147,11 +1506,12 @@ document.querySelectorAll('th[data-col]').forEach(th => {
   th.addEventListener('click', () => {
     const col = th.dataset.col;
     if (sortCol === col) sortAsc = !sortAsc;
-    else { sortCol = col; sortAsc = false; }
+    else { sortCol = col; sortAsc = TableUI.initialSortAsc(col); }
     document.querySelectorAll('th').forEach(t => t.classList.remove('sorted','asc'));
     th.classList.add('sorted');
     if (sortAsc) th.classList.add('asc');
     recompute();
+    saveSortPickerState();
   });
 });
 
@@ -1160,6 +1520,7 @@ document.querySelectorAll('th[data-col]').forEach(th => {
   const canvas = document.getElementById('particleCanvas');
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext('2d');
+  if (!ctx) return;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const COLORS = ['56,189,248', '45,212,191', '167,139,250', '251,191,36'];
@@ -1259,6 +1620,13 @@ function prepareData(savedState) {
 
   const searchInputEl = document.getElementById('searchInput');
 
+  // First load: state-save may already have restored the search text into
+  // the box before the dataset arrived — adopt it instead of the '' reset
+  // above, or the restored search would show but not apply.
+  if (!savedState || typeof savedState.search !== 'string') {
+    searchTerm = searchInputEl.value.trim().toLowerCase();
+  }
+
   // Carry over the user's state from the version we're leaving — dropping
   // anything that doesn't exist in the newly loaded dataset (carry-over mode).
   if (savedState) {
@@ -1301,6 +1669,44 @@ function captureState() {
 
 let HAS_LOADED = false;
 
+// ── Persist sort across refresh (HSRState provider) ────────────────────────
+// captureState() already snapshots sort for version switching; register the
+// same shape with _state_save_script so it also survives a refresh. Restore
+// can fire before the dataset loads, so the saved value is stashed and
+// handed to prepareData() on first load (which validates it against the
+// data); if data somehow beat registration, it is applied directly.
+let pendingRestoredSortPicker = null;
+
+function saveSortPickerState() {
+  if (window.HSRState && typeof window.HSRState.save === 'function') window.HSRState.save();
+}
+
+function applyRestoredSortPicker(saved) {
+  if (!saved) return;
+  if (saved.sortCol && RAW_DATA[0] && (saved.sortCol in RAW_DATA[0] || saved.sortCol === 'Rank')) sortCol = saved.sortCol;
+  if (typeof saved.sortAsc === 'boolean') sortAsc = saved.sortAsc;
+  document.querySelectorAll('th').forEach(t => t.classList.remove('sorted','asc'));
+  const sortedTh = document.querySelector(`th[data-col="${sortCol}"]`);
+  if (sortedTh) { sortedTh.classList.add('sorted'); if (sortAsc) sortedTh.classList.add('asc'); }
+  recompute(); // guardrail reads the restored sortCol, so Median/Avg stay guarded
+}
+
+function registerSortPickerState() {
+  if (!window.HSRState || typeof window.HSRState.register !== 'function') return;
+  window.HSRState.register({
+    key: 'sortPickerState',
+    get: () => { const s = captureState(); return { sortCol: s.sortCol, sortAsc: s.sortAsc }; },
+    set: saved => {
+      pendingRestoredSortPicker = saved;
+      if (HAS_LOADED) applyRestoredSortPicker(saved);
+    },
+  });
+}
+// HSRState is included after this script; registering on DOMContentLoaded
+// still beats its own init() pass (same pattern as the metrics strip).
+if (window.HSRState) registerSortPickerState();
+else document.addEventListener('DOMContentLoaded', registerSortPickerState);
+
 let _brotliPromise = null;
 function getBrotli() {
   if (!_brotliPromise) {
@@ -1316,7 +1722,7 @@ async function loadDataset(filename) {
   const brotli = await getBrotli();
   const decompressed = brotli.decompress(new Uint8Array(buffer));
   RAW_DATA = JSON.parse(new TextDecoder().decode(decompressed));
-  prepareData(HAS_LOADED ? captureState() : null); // first load → defaults; version switch → carry over state
+  prepareData(HAS_LOADED ? captureState() : pendingRestoredSortPicker); // first load → restored sort (or defaults); version switch → carry over state
   HAS_LOADED = true;
   await PrevDiff.onLoaded(filename); // re-fetch/annotate the previous version if the diff is switched on
   recompute();
@@ -2235,10 +2641,10 @@ const LC = (() => {
   // ── Row decorations used by the host page's rowHTML() ──────────────────
   function toggleCellHtml(r, fIdx) {
     if (!hasData(r)) {
-      return `<td class="lc-toggle-cell"><button class="lc-toggle" type="button" disabled title="No light cone data for this row">${CHEV}</button></td>`;
+      return `<td class="lc-toggle-cell" data-colkey="expander"><button class="lc-toggle" type="button" disabled title="No light cone data for this row">${CHEV}</button></td>`;
     }
     const o = isOpen(r);
-    return `<td class="lc-toggle-cell"><button class="lc-toggle" type="button" data-fidx="${fIdx}" aria-expanded="${o}" title="${o ? 'Hide' : 'Show'} light cones (${list(r).length})">${CHEV}</button></td>`;
+    return `<td class="lc-toggle-cell" data-colkey="expander"><button class="lc-toggle" type="button" data-fidx="${fIdx}" aria-expanded="${o}" title="${o ? 'Hide' : 'Show'} light cones (${list(r).length})">${CHEV}</button></td>`;
   }
 
   // ── Sorting: active column, Info_not_found always last, nulls last ─────
@@ -2645,6 +3051,27 @@ PrevDiff.configure({
     },
   },
 });
+TableUI.init({
+  identityCol: 'character',
+  mobileCols: ['character', 'app_rate', 'samples', 'full_star', 'median', 'avg'],
+  perfCols: ['Median_Score', 'Average_Score'],
+  textCols: ['Character'],
+  lowerIsBetter: /^(moc|anomaly)/i.test('MOC'),
+  getSortCol: () => sortCol,
+  onGuardrailChange: () => recompute(),
+  getChips: () => {
+    const chips = [];
+    const dimBtns = [...document.querySelectorAll('#dimFilters .btn-toggle')];
+    const dims = dimBtns.filter(b => activeDims.has(parseInt(b.dataset.dim))).map(b => b.textContent.trim());
+    if (dims.length) chips.push(DIM_LABEL + ': ' + dims.join(' '));
+    if (!IS_LEGACY) {
+      const ranges = [...activeRanges].map(k => { const [a, u] = k.split('_'); return eidLabel(+a, +u); });
+      if (ranges.length) chips.push(ranges.join(' '));
+    }
+    if (searchTerm) chips.push('Search: ' + searchTerm);
+    return chips;
+  },
+});
 initializeApp();
 </script>
 <script>
@@ -2886,8 +3313,14 @@ initializeApp();
       return true;
     }
 
-    if (el.value !== String(value)) {
-      el.value = String(value);
+    var type = (el.type || '').toLowerCase();
+    var changed = el.value !== String(value);
+    if (changed) el.value = String(value);
+    // Text-like controls are notified on every settle retry, even when the
+    // value already matches: restore can run before the dataset loads, and
+    // prepareData() then resets the page's search term — without a fresh
+    // 'input' event the restored text would sit in the box unapplied.
+    if (changed || type === 'text' || type === 'search' || type === '') {
       el.dispatchEvent(new Event('input',  { bubbles: true }));
       el.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -3048,12 +3481,21 @@ initializeApp();
     setTimeout(settle, RETRY_MS);
   }
 
+  // Characters/Teams keep extra UI state (columns, guardrail, panel) under
+  // their own keys via TableUI; "Restore defaults" must clear that too.
+  function resetTableUI() {
+    try {
+      if (window.TableUI && typeof window.TableUI.reset === 'function') window.TableUI.reset();
+    } catch (e) { /* ignore */ }
+  }
+
   function init() {
     resetBtn = document.getElementById('stateResetBtn');
     if (resetBtn) {
       resetBtn.addEventListener('click', function () {
         resetting = true;                           // no unload save may re-create the state
         try { localStorage.removeItem(PAGE_KEY); } catch (e) { /* ignore */ }
+        resetTableUI();
         var api = columnFilterAPI();
         try { if (api && typeof api.reset === 'function') api.reset(); } catch (e) { /* ignore */ }
         location.reload();
@@ -3083,6 +3525,7 @@ initializeApp();
     clear: function () {
       resetting = true;
       try { localStorage.removeItem(PAGE_KEY); } catch (e) { /* ignore */ }
+      resetTableUI();
       location.reload();
     }
   };

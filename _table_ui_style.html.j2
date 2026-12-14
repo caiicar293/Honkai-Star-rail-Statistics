@@ -1,0 +1,97 @@
+  /* ── Table UI: sticky identity/header, filter toolbar, column picker ──
+     Shared by the Characters and Teams templates (see _table_ui_script). */
+  .header { margin-bottom: 14px; padding-bottom: 12px; }
+  .table-toolbar {
+    position: relative; z-index: 30;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 10px;
+  }
+  .toolbar-btn {
+    background: var(--bg2); border: 1px solid var(--border2); color: var(--accent2);
+    font-family: 'Rajdhani', sans-serif; font-size: 13px; font-weight: 700;
+    border-radius: 5px; padding: 6px 12px; cursor: pointer; white-space: nowrap;
+    min-height: 34px;
+  }
+  .toolbar-btn:hover, .toolbar-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+  .toolbar-chips { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; flex: 1; min-width: 120px; }
+  .toolbar-chip {
+    font-family: 'Share Tech Mono', monospace; font-size: 10.5px; color: var(--text2);
+    border: 1px solid var(--border2); background: rgba(56,189,248,0.06);
+    border-radius: 10px; padding: 2px 8px; white-space: nowrap;
+  }
+  .toolbar-chip.guardrail { color: var(--gold); border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.07); }
+  .toolbar-search { flex: 1 1 200px; max-width: 340px; }
+  .toolbar-search .ctrl-label { display: none; }
+  .toolbar-search .search-wrap { min-width: 0; max-width: none; }
+  .guardrail-toggle {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    font-family: 'Share Tech Mono', monospace; font-size: 10.5px; color: var(--text2);
+    border: 1px solid var(--border); border-radius: 5px; padding: 6px 9px; min-height: 34px;
+    user-select: none; white-space: nowrap;
+  }
+  .guardrail-toggle input { accent-color: var(--gold); width: 15px; height: 15px; cursor: pointer; }
+  .filter-panel { margin-bottom: 4px; }
+  .filter-panel[hidden] { display: none; }
+  .filter-panel .controls { margin-bottom: 12px; }
+
+  .columns-panel {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
+    background: var(--panel2); border: 1px solid var(--border2); border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55); padding: 12px;
+    width: min(300px, calc(100vw - 24px)); max-height: 60vh; overflow-y: auto;
+  }
+  .columns-panel[hidden] { display: none; }
+  .columns-panel-title {
+    font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 8px;
+  }
+  .columns-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .columns-item {
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+    font-size: 12.5px; color: var(--text2); padding: 4px 2px; border-radius: 4px;
+  }
+  .columns-item:hover { background: rgba(56,189,248,0.07); color: var(--text); }
+  .columns-item input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; }
+  .columns-item input:disabled { cursor: default; opacity: 0.55; }
+  .columns-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .columns-actions button {
+    flex: 1; background: var(--bg2); border: 1px solid var(--border2); color: var(--text2);
+    font-family: 'Rajdhani', sans-serif; font-size: 12.5px; font-weight: 700;
+    border-radius: 5px; padding: 6px 8px; cursor: pointer; min-height: 32px;
+  }
+  .columns-actions button:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Sticky header row inside the virtual-scroll container */
+  .table-scroll thead th {
+    position: sticky; top: 0; z-index: 5; background: var(--panel2);
+    box-shadow: 0 2px 0 var(--border2);
+  }
+  /* Sticky identity column: name stays put while metrics pan underneath */
+  .table-scroll th.identity-cell, .table-scroll td.identity-cell {
+    position: sticky; left: 0; z-index: 4; background: var(--panel);
+    box-shadow: 10px 0 14px -10px rgba(0,0,0,0.75);
+  }
+  .table-scroll thead th.identity-cell { z-index: 7; background: var(--panel2); }
+  .table-scroll tbody tr:hover td.identity-cell { background: #182238; }
+
+  @media (max-width: 700px) {
+    .container { padding: 12px; }
+    .header h1 { font-size: 26px; }
+    .header-meta { gap: 8px; }
+    .meta-chip { min-width: 72px; padding: 6px 10px; }
+    .meta-chip .val { font-size: 18px; }
+    .table-toolbar { gap: 6px; padding: 7px 8px; }
+    .toolbar-search { order: 5; flex-basis: 100%; max-width: none; }
+    .guardrail-toggle { font-size: 10px; }
+    .columns-list { grid-template-columns: 1fr 1fr; }
+    /* Compact identity cells so name + first metrics share the screen */
+    .char-cell { min-width: 128px; }
+    .char-tags { display: none; }
+    .team-cell { min-width: 168px; max-width: 220px; }
+    .team-name { max-width: 104px; }
+    .rate-bar-wrap { min-width: 56px; }
+    .rate-bar-bg { display: none; }
+    .rate-val { min-width: 0; }
+    td, th { padding-left: 8px; padding-right: 8px; }
+  }

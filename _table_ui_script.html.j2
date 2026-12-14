@@ -1,0 +1,237 @@
+<script>
+/* ── Table UI (Characters + Teams) ─────────────────────────────────────────
+   1. Collapsible filter panel behind a compact toolbar with active-filter
+      chips (data visible on the first screen).
+   2. Column picker with a mobile default column set (identity, App Rate,
+      Samples, Full Star %, Median, Avg); desktop shows everything.
+      Choices persist per page in localStorage.
+   3. Sample-size guardrail for performance sorts (Median/Avg): rows with
+      fewer than MIN_SAMPLES samples are hidden while such a sort is active,
+      unless the toolbar toggle is unchecked.
+   4. Best-first initial sort direction (performance: lower cycles in
+      MOC/Anomaly, higher score in PF/APOC — caller passes lowerIsBetter).
+   Sticky identity column + sticky header are pure CSS (_table_ui_style).
+   Pages call TableUI.init({...}) once and TableUI.refreshChips() from
+   their recompute(). */
+(function () {
+  'use strict';
+
+  var MIN_SAMPLES = 10;
+  var MOBILE_MQ = '(max-width: 700px)';
+  var cfg = null;
+  var guardrailOn = true;
+  var hiddenCols = new Set();
+
+  function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function lsSet(key, val) { try { localStorage.setItem(key, val); } catch (e) { /* private mode */ } }
+  function lsRemove(key) { try { localStorage.removeItem(key); } catch (e) { /* private mode */ } }
+  function colsKey() { return 'hsrTableCols:v1:' + location.pathname; }
+  function guardKey() { return 'hsrPerfGuardrail:v1:' + location.pathname; }
+  function panelKey() { return 'hsrFilterPanel:v1:' + location.pathname; }
+
+  // ── Column visibility ───────────────────────────────────────────────────
+  function allColKeys() {
+    return Array.prototype.map.call(
+      document.querySelectorAll('#mainTable thead th[data-colkey]'),
+      function (th) { return th.dataset.colkey; });
+  }
+  function defaultHidden() {
+    if (!window.matchMedia(MOBILE_MQ).matches) return new Set();
+    var keep = new Set(cfg.mobileCols);
+    return new Set(allColKeys().filter(function (k) { return !keep.has(k); }));
+  }
+  function applyColumns() {
+    var style = document.getElementById('tableUiColStyle');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'tableUiColStyle';
+      document.head.appendChild(style);
+    }
+    style.textContent = Array.from(hiddenCols).map(function (k) {
+      return '#mainTable th[data-colkey="' + k + '"], #mainTable td[data-colkey="' + k + '"] { display: none; }';
+    }).join('\n');
+    // Sync picker checkboxes
+    document.querySelectorAll('#columnsList input[data-colkey]').forEach(function (cb) {
+      cb.checked = !hiddenCols.has(cb.dataset.colkey);
+    });
+  }
+  function setHidden(next, persist) {
+    hiddenCols = new Set(next);
+    hiddenCols.delete(cfg.identityCol); // identity is always visible (sticky)
+    applyColumns();
+    if (persist) lsSet(colsKey(), JSON.stringify(Array.from(hiddenCols)));
+  }
+  function buildColumnPicker() {
+    var list = document.getElementById('columnsList');
+    if (!list) return;
+    list.innerHTML = '';
+    document.querySelectorAll('#mainTable thead th[data-colkey]').forEach(function (th) {
+      var key = th.dataset.colkey;
+      var label = (th.dataset.collabel || th.textContent || key)
+        .replace(/[⚲▾↓↑]/g, '').trim() || key;
+      var item = document.createElement('label');
+      item.className = 'columns-item';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.dataset.colkey = key;
+      cb.checked = !hiddenCols.has(key);
+      if (key === cfg.identityCol) { cb.disabled = true; cb.title = 'Always visible'; }
+      cb.addEventListener('change', function () {
+        var next = new Set(hiddenCols);
+        if (cb.checked) next.delete(key); else next.add(key);
+        setHidden(next, true);
+      });
+      item.appendChild(cb);
+      item.appendChild(document.createTextNode(label));
+      list.appendChild(item);
+    });
+  }
+
+  // ── Filter panel collapse + chips ───────────────────────────────────────
+  function setPanelOpen(open, persist) {
+    var panel = document.getElementById('filterPanel');
+    var btn = document.getElementById('filterToggleBtn');
+    if (!panel || !btn) return;
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.textContent = open ? 'Filters ▾' : 'Filters ▸';
+    if (persist) lsSet(panelKey(), open ? '1' : '0');
+  }
+  function refreshChips() {
+    var wrap = document.getElementById('toolbarChips');
+    if (!wrap || !cfg) return;
+    var chips = [];
+    try { chips = cfg.getChips ? cfg.getChips() : []; } catch (e) { chips = []; }
+    var sortCol = cfg.getSortCol ? cfg.getSortCol() : null;
+    if (guardrailApplies(sortCol)) {
+      chips.push({ text: 'Performance sort · min ' + MIN_SAMPLES + ' samples', cls: 'guardrail' });
+    }
+    wrap.innerHTML = chips.map(function (c) {
+      var text = typeof c === 'string' ? c : c.text;
+      var cls = (typeof c === 'object' && c.cls) ? ' ' + c.cls : '';
+      var span = document.createElement('span');
+      span.className = 'toolbar-chip' + cls;
+      span.textContent = text;
+      return span.outerHTML;
+    }).join('');
+  }
+
+  // ── Performance-sort guardrail ──────────────────────────────────────────
+  function isPerfCol(col) { return cfg && cfg.perfCols.indexOf(col) !== -1; }
+  function guardrailApplies(col) { return guardrailOn && isPerfCol(col); }
+  function passesGuardrail(row, col) {
+    return !guardrailApplies(col) || (row.Samples || 0) >= MIN_SAMPLES;
+  }
+  // First click on a header sorts best-first: performance metrics respect
+  // the mode's direction, text columns A→Z, everything else high→low.
+  function initialSortAsc(col) {
+    if (isPerfCol(col)) return !!cfg.lowerIsBetter;
+    if (cfg.textCols && cfg.textCols.indexOf(col) !== -1) return true;
+    return false;
+  }
+
+  function init(config) {
+    cfg = config;
+
+    // Move the page search box into the toolbar so it stays reachable
+    // while the filter panel is collapsed.
+    var toolbar = document.getElementById('tableToolbar');
+    var search = document.getElementById('searchInput');
+    if (toolbar && search) {
+      var group = search.closest('.ctrl-group');
+      if (group) {
+        group.classList.add('toolbar-search');
+        var chips = document.getElementById('toolbarChips');
+        toolbar.insertBefore(group, chips ? chips.nextSibling : null);
+      }
+    }
+
+    // Filter panel: collapsed by default (data first), remembered per page.
+    setPanelOpen(lsGet(panelKey()) === '1', false);
+    var toggleBtn = document.getElementById('filterToggleBtn');
+    if (toggleBtn) toggleBtn.addEventListener('click', function () {
+      var panel = document.getElementById('filterPanel');
+      setPanelOpen(panel.hidden, true);
+    });
+
+    // Guardrail toggle (default on, remembered per page).
+    guardrailOn = lsGet(guardKey()) !== '0';
+    var gToggle = document.getElementById('perfGuardrailToggle');
+    if (gToggle) {
+      gToggle.checked = guardrailOn;
+      gToggle.addEventListener('change', function () {
+        guardrailOn = gToggle.checked;
+        lsSet(guardKey(), guardrailOn ? '1' : '0');
+        if (cfg.onGuardrailChange) cfg.onGuardrailChange();
+        refreshChips();
+      });
+    }
+
+    // Columns: saved choice wins; otherwise mobile default set / desktop all.
+    var saved = lsGet(colsKey());
+    if (saved) {
+      try { setHidden(new Set(JSON.parse(saved)), false); }
+      catch (e) { setHidden(defaultHidden(), false); }
+    } else {
+      setHidden(defaultHidden(), false);
+    }
+    buildColumnPicker();
+    applyColumns();
+
+    var colsBtn = document.getElementById('columnsBtn');
+    var colsPanel = document.getElementById('columnsPanel');
+    if (colsBtn && colsPanel) {
+      colsBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = colsPanel.hidden;
+        colsPanel.hidden = !open;
+        colsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      colsPanel.addEventListener('click', function (e) { e.stopPropagation(); });
+      document.addEventListener('click', function () {
+        colsPanel.hidden = true;
+        colsBtn.setAttribute('aria-expanded', 'false');
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          colsPanel.hidden = true;
+          colsBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+    var defBtn = document.getElementById('columnsDefaultBtn');
+    if (defBtn) defBtn.addEventListener('click', function () { setHidden(defaultHidden(), true); });
+    var allBtn = document.getElementById('columnsAllBtn');
+    if (allBtn) allBtn.addEventListener('click', function () { setHidden(new Set(), true); });
+
+    refreshChips();
+  }
+
+  // "Restore defaults" (see _state_save_script): forget the TableUI keys and
+  // put columns / guardrail / panel back to defaults in-page. The caller
+  // reloads right after, but applying here too keeps the page consistent
+  // even if that reload is ever dropped.
+  function reset() {
+    lsRemove(colsKey());
+    lsRemove(guardKey());
+    lsRemove(panelKey());
+    guardrailOn = true;
+    var gToggle = document.getElementById('perfGuardrailToggle');
+    if (gToggle) gToggle.checked = true;
+    if (cfg) setHidden(defaultHidden(), false);
+    setPanelOpen(false, false);
+    refreshChips();
+    if (cfg && cfg.onGuardrailChange) cfg.onGuardrailChange();
+  }
+
+  window.TableUI = {
+    init: init,
+    reset: reset,
+    refreshChips: refreshChips,
+    passesGuardrail: passesGuardrail,
+    guardrailApplies: guardrailApplies,
+    initialSortAsc: initialSortAsc,
+    MIN_SAMPLES: MIN_SAMPLES,
+  };
+})();
+</script>

@@ -780,7 +780,7 @@
   }
   @media (max-width: 520px) { .state-reset-btn .state-reset-label { display: none; } }
   /* ── Table UI: sticky identity/header, filter toolbar, column picker ──
-     Shared by the Characters and Teams templates (see _table_ui_script). */
+     Shared by every dashboard table template (see _table_ui_script). */
   .header { margin-bottom: 14px; padding-bottom: 12px; }
   .table-toolbar {
     position: relative; z-index: 30;
@@ -843,18 +843,27 @@
   }
   .columns-actions button:hover { border-color: var(--accent); color: var(--accent); }
 
-  /* Sticky header row inside the virtual-scroll container */
-  .table-scroll thead th {
+  /* Sticky header row inside the virtual-scroll container (.avg-scroll is
+     the By-Cost Archetypes secondary table: sticky only, no column picker) */
+  .table-scroll thead th, .avg-scroll thead th {
     position: sticky; top: 0; z-index: 5; background: var(--panel2);
     box-shadow: 0 2px 0 var(--border2);
   }
   /* Sticky identity column: name stays put while metrics pan underneath */
-  .table-scroll th.identity-cell, .table-scroll td.identity-cell {
+  .table-scroll th.identity-cell, .table-scroll td.identity-cell,
+  .avg-scroll th.identity-cell, .avg-scroll td.identity-cell {
     position: sticky; left: 0; z-index: 4; background: var(--panel);
     box-shadow: 10px 0 14px -10px rgba(0,0,0,0.75);
   }
-  .table-scroll thead th.identity-cell { z-index: 7; background: var(--panel2); }
-  .table-scroll tbody tr:hover td.identity-cell { background: #182238; }
+  .table-scroll thead th.identity-cell, .avg-scroll thead th.identity-cell { z-index: 7; background: var(--panel2); }
+  .table-scroll tbody tr:hover td.identity-cell,
+  .avg-scroll tbody tr:hover td.identity-cell { background: #182238; }
+  /* Compact context line inside a sticky identity cell (cost bracket /
+     max eidolon on the by-cost pages, where those columns pan away) */
+  .identity-subline {
+    display: block; font-family: 'Share Tech Mono', monospace; font-size: 10px;
+    color: var(--text3); margin-top: 2px; white-space: nowrap;
+  }
 
   @media (max-width: 700px) {
     .container { padding: 12px; }
@@ -871,6 +880,9 @@
     .char-tags { display: none; }
     .team-cell { min-width: 168px; max-width: 220px; }
     .team-name { max-width: 104px; }
+    .arch-cell { min-width: 150px; max-width: 210px; }
+    .arch-name { max-width: 96px; }
+    .duo-cell { min-width: 150px; max-width: 200px; }
     .rate-bar-wrap { min-width: 56px; }
     .rate-bar-bg { display: none; }
     .rate-val { min-width: 0; }
@@ -1141,17 +1153,24 @@
 </div>
 <div class="dist-tooltip" id="distTooltip"></div>
 <script>
-/* ── Table UI (Characters + Teams) ─────────────────────────────────────────
+/* ── Table UI (all dashboard tables) ─────────────────────────────────────
    1. Collapsible filter panel behind a compact toolbar with active-filter
       chips (data visible on the first screen).
    2. Column picker with a mobile default column set (identity, App Rate,
       Samples, Full Star %, Median, Avg); desktop shows everything.
       Choices persist per page in localStorage.
-   3. Sample-size guardrail for performance sorts (Median/Avg): rows with
+   3. Sample-size guardrail for performance sorts (Median/Avg by default;
+      caller may widen perfCols, e.g. Duos association metrics): rows with
       fewer than MIN_SAMPLES samples are hidden while such a sort is active,
       unless the toolbar toggle is unchecked.
    4. Best-first initial sort direction (performance: lower cycles in
-      MOC/Anomaly, higher score in PF/APOC — caller passes lowerIsBetter).
+      MOC/Anomaly, higher score in PF/APOC — caller passes lowerIsBetter,
+      or lowerIsBetterCols when only some perf columns are lower-is-better;
+      textCols sort A→Z, ascCols sort low→high, the rest high→low).
+   Pages whose columns change at runtime (By-Cost Characters tabs) call
+   TableUI.setScope(tab) on switch: column choices are stored per scope and
+   the picker is rebuilt from the new header. Static pages never call it and
+   keep the original per-page storage key.
    Sticky identity column + sticky header are pure CSS (_table_ui_style).
    Pages call TableUI.init({...}) once and TableUI.refreshChips() from
    their recompute(). */
@@ -1163,11 +1182,22 @@
   var cfg = null;
   var guardrailOn = true;
   var hiddenCols = new Set();
+  var currentScope = null;   // null = static page (original storage key)
+  var knownScopes = new Set();
+  var lastHeaderKeys = null; // header the current hidden set was computed from
 
   function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   function lsSet(key, val) { try { localStorage.setItem(key, val); } catch (e) { /* private mode */ } }
   function lsRemove(key) { try { localStorage.removeItem(key); } catch (e) { /* private mode */ } }
-  function colsKey() { return 'hsrTableCols:v1:' + location.pathname; }
+  function colsKey(scope) {
+    var sc = scope === undefined ? currentScope : scope;
+    return 'hsrTableCols:v1:' + location.pathname + (sc ? ':' + sc : '');
+  }
+  function minSamples() { return (cfg && cfg.minSamples) || MIN_SAMPLES; }
+  function mobileCols() {
+    if (!cfg) return [];
+    return typeof cfg.mobileCols === 'function' ? cfg.mobileCols(currentScope) : (cfg.mobileCols || []);
+  }
   function guardKey() { return 'hsrPerfGuardrail:v1:' + location.pathname; }
   function panelKey() { return 'hsrFilterPanel:v1:' + location.pathname; }
 
@@ -1179,7 +1209,7 @@
   }
   function defaultHidden() {
     if (!window.matchMedia(MOBILE_MQ).matches) return new Set();
-    var keep = new Set(cfg.mobileCols);
+    var keep = new Set(mobileCols());
     return new Set(allColKeys().filter(function (k) { return !keep.has(k); }));
   }
   function applyColumns() {
@@ -1229,6 +1259,38 @@
     });
   }
 
+  // Columns for the current scope: saved choice wins; otherwise the mobile
+  // default set / desktop all. Rebuilds the picker from the live header, so
+  // it also serves pages that re-render their <thead> (tab switches).
+  function loadColumns() {
+    if (!cfg) return;
+    lastHeaderKeys = allColKeys().join(',');
+    var saved = lsGet(colsKey());
+    if (saved) {
+      try { setHidden(new Set(JSON.parse(saved)), false); }
+      catch (e) { setHidden(defaultHidden(), false); }
+    } else {
+      setHidden(defaultHidden(), false);
+    }
+    buildColumnPicker();
+    applyColumns();
+  }
+  function refreshColumns() {
+    if (!cfg) return;
+    // Header appeared/changed since columns were loaded (page renders its
+    // <thead> from JS, or a tab switch swapped the column set): recompute
+    // hidden columns from saved choice / mobile defaults for this scope.
+    if (allColKeys().join(',') !== lastHeaderKeys) { loadColumns(); return; }
+    buildColumnPicker();
+    applyColumns();
+  }
+  function setScope(scope) {
+    if (!cfg) return;
+    currentScope = scope || null;
+    if (currentScope) knownScopes.add(currentScope);
+    loadColumns();
+  }
+
   // ── Filter panel collapse + chips ───────────────────────────────────────
   function setPanelOpen(open, persist) {
     var panel = document.getElementById('filterPanel');
@@ -1246,7 +1308,7 @@
     try { chips = cfg.getChips ? cfg.getChips() : []; } catch (e) { chips = []; }
     var sortCol = cfg.getSortCol ? cfg.getSortCol() : null;
     if (guardrailApplies(sortCol)) {
-      chips.push({ text: 'Performance sort · min ' + MIN_SAMPLES + ' samples', cls: 'guardrail' });
+      chips.push({ text: (cfg.guardrailChip || 'Performance sort') + ' · min ' + minSamples() + ' samples', cls: 'guardrail' });
     }
     wrap.innerHTML = chips.map(function (c) {
       var text = typeof c === 'string' ? c : c.text;
@@ -1262,18 +1324,30 @@
   function isPerfCol(col) { return cfg && cfg.perfCols.indexOf(col) !== -1; }
   function guardrailApplies(col) { return guardrailOn && isPerfCol(col); }
   function passesGuardrail(row, col) {
-    return !guardrailApplies(col) || (row.Samples || 0) >= MIN_SAMPLES;
+    if (!guardrailApplies(col)) return true;
+    var field = (cfg && cfg.sampleField) || 'Samples';
+    return (row[field] || 0) >= minSamples();
   }
   // First click on a header sorts best-first: performance metrics respect
   // the mode's direction, text columns A→Z, everything else high→low.
   function initialSortAsc(col) {
-    if (isPerfCol(col)) return !!cfg.lowerIsBetter;
+    if (isPerfCol(col)) {
+      // Mixed-direction perf sets (Duos: Median/Avg follow the mode,
+      // association metrics are higher-is-better) name their low-is-better
+      // columns explicitly; otherwise the mode flag decides for all of them.
+      if (cfg.lowerIsBetterCols) return cfg.lowerIsBetterCols.indexOf(col) !== -1;
+      return !!cfg.lowerIsBetter;
+    }
     if (cfg.textCols && cfg.textCols.indexOf(col) !== -1) return true;
+    if (cfg.ascCols && cfg.ascCols.indexOf(col) !== -1) return true;
     return false;
   }
 
   function init(config) {
     cfg = config;
+    if (cfg.getScope) currentScope = cfg.getScope() || null;
+    if (currentScope) knownScopes.add(currentScope);
+    (cfg.scopes || []).forEach(function (sc) { knownScopes.add(sc); });
 
     // Move the page search box into the toolbar so it stays reachable
     // while the filter panel is collapsed.
@@ -1296,7 +1370,14 @@
       setPanelOpen(panel.hidden, true);
     });
 
-    // Guardrail toggle (default on, remembered per page).
+    // Guardrail toggle (default on, remembered per page). Pages whose
+    // guardrail covers more than Median/Avg relabel it via cfg.guardrailLabel.
+    if (cfg.guardrailLabel) {
+      var gLabel = document.querySelector('.guardrail-toggle span');
+      if (gLabel) gLabel.textContent = cfg.guardrailLabel;
+      var gWrap = document.querySelector('.guardrail-toggle');
+      if (gWrap && cfg.guardrailTitle) gWrap.title = cfg.guardrailTitle;
+    }
     guardrailOn = lsGet(guardKey()) !== '0';
     var gToggle = document.getElementById('perfGuardrailToggle');
     if (gToggle) {
@@ -1309,16 +1390,7 @@
       });
     }
 
-    // Columns: saved choice wins; otherwise mobile default set / desktop all.
-    var saved = lsGet(colsKey());
-    if (saved) {
-      try { setHidden(new Set(JSON.parse(saved)), false); }
-      catch (e) { setHidden(defaultHidden(), false); }
-    } else {
-      setHidden(defaultHidden(), false);
-    }
-    buildColumnPicker();
-    applyColumns();
+    loadColumns();
 
     var colsBtn = document.getElementById('columnsBtn');
     var colsPanel = document.getElementById('columnsPanel');
@@ -1354,7 +1426,8 @@
   // reloads right after, but applying here too keeps the page consistent
   // even if that reload is ever dropped.
   function reset() {
-    lsRemove(colsKey());
+    lsRemove(colsKey(null));
+    knownScopes.forEach(function (sc) { lsRemove(colsKey(sc)); });
     lsRemove(guardKey());
     lsRemove(panelKey());
     guardrailOn = true;
@@ -1373,6 +1446,8 @@
     passesGuardrail: passesGuardrail,
     guardrailApplies: guardrailApplies,
     initialSortAsc: initialSortAsc,
+    setScope: setScope,
+    refreshColumns: refreshColumns,
     MIN_SAMPLES: MIN_SAMPLES,
   };
 })();

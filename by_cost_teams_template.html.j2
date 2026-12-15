@@ -514,6 +514,7 @@
   {% include "_distribution_modal_style.html.j2" %}
   {% include "_site_nav_style.html.j2" %}
   {% include "_state_save_style.html.j2" %}
+  {% include "_table_ui_style.html.j2" %}
 </style>
 </head>
 <body>
@@ -540,6 +541,9 @@
     </div>
   </div>
 
+{% include "_table_ui_toolbar_html.html.j2" %}
+
+  <div class="filter-panel" id="filterPanel">
   <div class="controls">
 
     <div class="ctrl-group">
@@ -673,6 +677,7 @@
     </div>
   </div>
   <div class="picker-backdrop" id="pickerBackdrop"></div>
+  </div><!-- /filterPanel -->
 
   <!-- Planner mode banner — appears once a team row is pinned -->
   <div class="planner-banner" id="plannerBanner">
@@ -772,25 +777,25 @@
       <table id="mainTable">
         <thead>
           <tr>
-            <th class="num">#</th>
-            <th data-col="dim_key">{{ dim_label }}</th>
-            <th data-col="cost_key">Cost Range</th>
-            <th data-col="max_eidolon" class="num">Max Eid.</th>
-            <th data-col="Team">Team</th>
-            <th data-col="Archetype_Core">Archetype</th>
-            <th data-col="Appearance_Rate_pct" class="num sorted">App. Rate %</th>
-            <th data-col="Samples" class="num">Samples</th>
-            <th data-col="has_sustain">Sustain</th>
-            <th data-col="Full_Clear_Rate_pct" class="num">Full Star %</th>
-            <th data-col="Total_Full_Clears" class="num">FS N</th>
-            <th data-col="Min_Score" class="num">Min</th>
-            <th data-col="Percentile_25" class="num">P25</th>
-            <th data-col="Median_Score" class="num">Median</th>
-            <th data-col="Percentile_75" class="num">P75</th>
-            <th data-col="Average_Score" class="num">Avg</th>
-            <th data-col="Max_Score" class="num">Max</th>
-            <th data-col="Std_Dev" class="num">σ</th>
-            <th class="num">Dist</th>
+            <th class="num" data-colkey="rank">#</th>
+            <th data-col="dim_key" data-colkey="dim">{{ dim_label }}</th>
+            <th data-col="cost_key" data-colkey="cost">Cost Range</th>
+            <th data-col="max_eidolon" data-colkey="max_eid" class="num">Max Eid.</th>
+            <th data-col="Team" data-colkey="team" class="identity-cell">Team</th>
+            <th data-col="Archetype_Core" data-colkey="archetype">Archetype</th>
+            <th data-col="Appearance_Rate_pct" data-colkey="app_rate" class="num sorted">App. Rate %</th>
+            <th data-col="Samples" data-colkey="samples" class="num">Samples</th>
+            <th data-col="has_sustain" data-colkey="sustain">Sustain</th>
+            <th data-col="Full_Clear_Rate_pct" data-colkey="full_star" class="num">Full Star %</th>
+            <th data-col="Total_Full_Clears" data-colkey="fs_n" class="num">FS N</th>
+            <th data-col="Min_Score" data-colkey="min" class="num">Min</th>
+            <th data-col="Percentile_25" data-colkey="p25" class="num">P25</th>
+            <th data-col="Median_Score" data-colkey="median" class="num">Median</th>
+            <th data-col="Percentile_75" data-colkey="p75" class="num">P75</th>
+            <th data-col="Average_Score" data-colkey="avg" class="num">Avg</th>
+            <th data-col="Max_Score" data-colkey="max" class="num">Max</th>
+            <th data-col="Std_Dev" data-colkey="sigma" class="num">σ</th>
+            <th class="num" data-colkey="dist">Dist</th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
@@ -846,6 +851,7 @@
 </div>
 {% include "_distribution_modal_html.html.j2" %}
 {% include "_char_picker_script.html.j2" %}
+{% include "_table_ui_script.html.j2" %}
 <script>
 const ICONS            = {{ icons_json }};
 const DIM_FIELD        = '{{ dim_field }}';
@@ -937,6 +943,7 @@ let sortAsc       = false;
 // nodes === null means "applies to every node/floor" (the default). A non-null Set scopes the filter to
 // only those dim_key values — e.g. exclude Castorice on node 1 only, or include her on nodes 1+2 but not 3.
 let charFilters  = new Map();
+var PAGE_STATE_READY = false; // set once first dataset load finishes (renderChips runs at parse time, before HAS_LOADED exists)
 let filteredData = [];
 let OWNED_ROSTER = new Map(); // baseNameLower -> highest owned eidolon (0-6)
 let OWNED_ROSTER_BASE = new Map(); // baseline from the last import — "reset to imported roster" restores this
@@ -1038,6 +1045,10 @@ function recompute() {
     PLANNER_EXCLUDED = before - candidate.length;
   }
 
+  // Sample guardrail applies to the displayed table only — the planner
+  // pool (userFilteredRows) keeps every row so combinations aren't shrunk.
+  candidate = candidate.filter(r => TableUI.passesGuardrail(r, sortCol));
+
   filteredData = candidate;
   filteredData.sort((a, b) => {
     // The Cost Range column is stored as a "min_max" key, but it has to sort by
@@ -1057,6 +1068,7 @@ function recompute() {
   });
 
   updateMeta();
+  TableUI.refreshChips();
   updatePlannerBanner();
   document.querySelector('.table-scroll').scrollTop = 0;
   renderViewport();
@@ -1091,7 +1103,7 @@ function fullStarCls(v) { return v >= 90 ? 'fullstar-high' : v >= 70 ? 'fullstar
 
 function distBtnHTML(r) {
   const hasDist = r && Array.isArray(r.Scores_Distributions) && r.Scores_Distributions.length > 0;
-  return `<td class="num"><button class="dist-btn${hasDist ? '' : ' disabled'}" type="button" title="View score distribution"${hasDist ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>Dist</button></td>`;
+  return `<td class="num" data-colkey="dist"><button class="dist-btn${hasDist ? '' : ' disabled'}" type="button" title="View score distribution"${hasDist ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>Dist</button></td>`;
 }
 
 function rowHTML(r, attrs, rank) {
@@ -1105,24 +1117,24 @@ function rowHTML(r, attrs, rank) {
     ? `<span class="arch-pill" title="${r.Archetype_Core}">${r.Archetype_Core}</span>`
     : `<span class="score-num" style="color:var(--text3)">—</span>`;
   return `<tr${attrs ? ' ' + attrs : ''}>
-    <td class="rank-cell${rank<=3?' top3':''}">${rank}</td>
-    <td><span class="dim-badge d${r.dim_key}">${r.dim_key}</span></td>
-    <td><span class="cost-badge${assumed ? ' assumed' : ''}"${assumed ? ` title="Assumed min cost — listed ${r.estimated_min_cost}→${r.estimated_max_cost}"` : ''}>${assumed ? `<span class="cost-listed">${r.estimated_min_cost}</span>${comboCostMin(r)}` : r.estimated_min_cost}<span class="cost-sep">→</span>${r.estimated_max_cost}</span></td>
-    <td class="num"><span class="meid-badge e${eid}">E${eid}</span></td>
-    <td><div class="team-cell"><div class="team-icons">${r._iconsHtml}</div><span class="team-name" title="${r.Team}">${r.Team}</span>${PLANNER_DIMS.includes(r.dim_key) ? `<button class="cost-gear${assumed ? ' on' : ''}" type="button" data-gear title="Assume a higher min cost for this team">⚙</button>` : ''}</div></td>
-    <td>${archHtml}</td>
-    <td class="num"><div class="rate-bar-wrap"><div class="rate-bar-bg"><div class="rate-bar-fill" style="width:${ratePct.toFixed(1)}%"></div></div><span class="rate-val">${fmtPct(r.Appearance_Rate_pct)}</span></div></td>
-    <td class="num"><span class="score-num samp">${fmtInt(r.Samples)}</span></td>
-    <td>${sustHtml}</td>
-    <td class="num"><span class="fullstar-pct ${fullStarCls(r.Full_Clear_Rate_pct)}">${fmtPct(r.Full_Clear_Rate_pct)}</span></td>
-    <td class="num"><span class="score-num">${fmtInt(r.Total_Full_Clears)}</span></td>
-    <td class="num"><span class="score-num">${fmtNum(r.Min_Score,1)}</span></td>
-    <td class="num"><span class="score-num">${fmtNum(r.Percentile_25,1)}</span></td>
-    <td class="num"><span class="score-num median">${fmtNum(r.Median_Score,1)}</span></td>
-    <td class="num"><span class="score-num">${fmtNum(r.Percentile_75,1)}</span></td>
-    <td class="num"><span class="score-num avg">${fmtNum(r.Average_Score,2)}</span></td>
-    <td class="num"><span class="score-num maxv">${fmtNum(r.Max_Score,1)}</span></td>
-    <td class="num"><span class="score-num std">${fmtNum(r.Std_Dev,2)}</span></td>
+    <td class="rank-cell${rank<=3?' top3':''}" data-colkey="rank">${rank}</td>
+    <td data-colkey="dim"><span class="dim-badge d${r.dim_key}">${r.dim_key}</span></td>
+    <td data-colkey="cost"><span class="cost-badge${assumed ? ' assumed' : ''}"${assumed ? ` title="Assumed min cost — listed ${r.estimated_min_cost}→${r.estimated_max_cost}"` : ''}>${assumed ? `<span class="cost-listed">${r.estimated_min_cost}</span>${comboCostMin(r)}` : r.estimated_min_cost}<span class="cost-sep">→</span>${r.estimated_max_cost}</span></td>
+    <td class="num" data-colkey="max_eid"><span class="meid-badge e${eid}">E${eid}</span></td>
+    <td class="identity-cell" data-colkey="team"><div class="team-cell"><div class="team-icons">${r._iconsHtml}</div><span class="team-name" title="${r.Team}">${r.Team}</span>${PLANNER_DIMS.includes(r.dim_key) ? `<button class="cost-gear${assumed ? ' on' : ''}" type="button" data-gear title="Assume a higher min cost for this team">⚙</button>` : ''}</div><span class="identity-subline">cost ${r.estimated_min_cost}→${r.estimated_max_cost} · max E${eid}</span></td>
+    <td data-colkey="archetype">${archHtml}</td>
+    <td class="num" data-colkey="app_rate"><div class="rate-bar-wrap"><div class="rate-bar-bg"><div class="rate-bar-fill" style="width:${ratePct.toFixed(1)}%"></div></div><span class="rate-val">${fmtPct(r.Appearance_Rate_pct)}</span></div></td>
+    <td class="num" data-colkey="samples"><span class="score-num samp">${fmtInt(r.Samples)}</span></td>
+    <td data-colkey="sustain">${sustHtml}</td>
+    <td class="num" data-colkey="full_star"><span class="fullstar-pct ${fullStarCls(r.Full_Clear_Rate_pct)}">${fmtPct(r.Full_Clear_Rate_pct)}</span></td>
+    <td class="num" data-colkey="fs_n"><span class="score-num">${fmtInt(r.Total_Full_Clears)}</span></td>
+    <td class="num" data-colkey="min"><span class="score-num">${fmtNum(r.Min_Score,1)}</span></td>
+    <td class="num" data-colkey="p25"><span class="score-num">${fmtNum(r.Percentile_25,1)}</span></td>
+    <td class="num" data-colkey="median"><span class="score-num median">${fmtNum(r.Median_Score,1)}</span></td>
+    <td class="num" data-colkey="p75"><span class="score-num">${fmtNum(r.Percentile_75,1)}</span></td>
+    <td class="num" data-colkey="avg"><span class="score-num avg">${fmtNum(r.Average_Score,2)}</span></td>
+    <td class="num" data-colkey="max"><span class="score-num maxv">${fmtNum(r.Max_Score,1)}</span></td>
+    <td class="num" data-colkey="sigma"><span class="score-num std">${fmtNum(r.Std_Dev,2)}</span></td>
     ${distBtnHTML(r)}
   </tr>`;
 }
@@ -2362,6 +2374,10 @@ function nodeLabelFor(f) {
 }
 
 function renderChips() {
+  // Picker include/exclude state lives in the HSRState provider; persist
+  // after every mutation (renderChips runs on each one). Guarded so the
+  // prepareData() call during load doesn't save half-restored state.
+  if (PAGE_STATE_READY) savePageState();
   const wrap = document.getElementById('pickerChips');
   if (charFilters.size === 0) {
     wrap.innerHTML = `<span class="picker-chips-empty" id="pickerChipsEmpty">No characters selected.</span>`;
@@ -3058,10 +3074,11 @@ document.querySelectorAll('th[data-col]').forEach(th => {
   th.addEventListener('click', () => {
     const col = th.dataset.col;
     if (sortCol === col) sortAsc = !sortAsc;
-    else { sortCol = col; sortAsc = false; }
+    else { sortCol = col; sortAsc = TableUI.initialSortAsc(col); }
     document.querySelectorAll('th').forEach(t => t.classList.remove('sorted','asc'));
     th.classList.add('sorted'); if (sortAsc) th.classList.add('asc');
     recompute();
+    savePageState();
   });
 });
 
@@ -3115,6 +3132,7 @@ document.getElementById('tableBody').addEventListener('click', (e) => {
   const canvas = document.getElementById('particleCanvas');
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext('2d');
+  if (!ctx) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const PALETTE = ['56,189,248','45,212,191','167,139,250','251,191,36'];
   const LINK = 105;
@@ -3215,6 +3233,12 @@ function prepareData(savedState) {
   openEidBase = null;
 
   const searchInputEl = document.getElementById('searchInput');
+
+  // First load: state-save may already have restored the search text into
+  // the box before the dataset arrived — adopt it instead of the '' reset.
+  if (!savedState || typeof savedState.search !== 'string') {
+    searchTerm = searchInputEl.value.trim().toLowerCase();
+  }
 
   // Carry over the user's state from the version we're leaving — dropping
   // anything that doesn't exist in the newly loaded dataset (carry-over mode).
@@ -3323,6 +3347,32 @@ function captureState() {
 
 let HAS_LOADED = false;
 
+// ── Persist filters/sort/picker across refresh (HSRState provider) ────────
+// captureState() already snapshots everything for version switches; register
+// the same shape so it also survives a refresh. Restore can fire before the
+// dataset loads, so the saved value is stashed for prepareData() on first
+// load; if data beat registration, prepareData() is re-run with it directly
+// (planner pins reset on reload, as on version switch).
+let pendingRestoredState = null;
+
+function savePageState() {
+  if (window.HSRState && typeof window.HSRState.save === 'function') window.HSRState.save();
+}
+
+function registerPageState() {
+  if (!window.HSRState || typeof window.HSRState.register !== 'function') return;
+  window.HSRState.register({
+    key: 'byCostTeamsState',
+    get: () => captureState(),
+    set: saved => {
+      pendingRestoredState = saved;
+      if (HAS_LOADED) { prepareData(saved); applyPlannerState(); recompute(); }
+    },
+  });
+}
+if (window.HSRState) registerPageState();
+else document.addEventListener('DOMContentLoaded', registerPageState);
+
 let _brotliPromise = null;
 function getBrotli() {
   if (!_brotliPromise) {
@@ -3339,8 +3389,9 @@ async function loadDataset(filename) {
   const decompressed = brotli.decompress(new Uint8Array(buffer));
   RAW_DATA = JSON.parse(new TextDecoder().decode(decompressed));
   const isFirstLoad = !HAS_LOADED;
-  prepareData(isFirstLoad ? null : captureState()); // first load → defaults; version switch → carry over state
+  prepareData(isFirstLoad ? pendingRestoredState : captureState()); // first load → restored refresh state (or defaults); version switch → carry over state
   HAS_LOADED = true;
+  PAGE_STATE_READY = true;
   renderRosterManager(); // ALL_CHAR_NAMES is now populated — refresh the what-if editor
   // A shared link (#plan=...) re-pins its teams on first open; the applyPlannerState
   // call below locks their dims and syncs the UI.
@@ -3372,6 +3423,32 @@ async function initializeApp() {
 {% include "_distribution_modal_script.html.j2" %}
 <script>
 ColumnFilter.attach('#mainTable', () => RAW_DATA, recompute);
+TableUI.init({
+  identityCol: 'team',
+  mobileCols: ['team', 'app_rate', 'samples', 'full_star', 'median', 'avg'],
+  perfCols: ['Median_Score', 'Average_Score'],
+  textCols: ['Team', 'Archetype_Core'],
+  ascCols: ['dim_key', 'cost_key', 'max_eidolon'],
+  lowerIsBetter: /^(moc|anomaly)/i.test('{{ mode_label }}'),
+  getSortCol: () => sortCol,
+  onGuardrailChange: () => recompute(),
+  getChips: () => {
+    const chips = [];
+    const dimBtns = [...document.querySelectorAll('#dimFilters .btn-toggle')];
+    const dims = dimBtns.filter(b => activeDims.has(parseInt(b.dataset.dim))).map(b => b.textContent.trim());
+    if (dims.length) chips.push(DIM_LABEL + ': ' + dims.join(' '));
+    if (activeMeids.size < 7) chips.push('Max eid: ' + [...activeMeids].sort((a, b) => a - b).map(e => 'E' + e).join(' '));
+    if (showSustain !== showNoSustain) chips.push(showSustain ? 'Sustain only' : 'No sustain only');
+    chips.push('Cost ' + costMinFilter + '→' + costMaxFilter);
+    charFilters.forEach(f => {
+      chips.push((f.mode === 'include' ? '✓ ' : '✕ ') + (BASE_NAME_DISPLAY.get(f.base) || f.base) +
+        (f.eids && f.eids.size ? ' ' + [...f.eids].sort().map(e => e.toUpperCase()).join(',') : ''));
+    });
+    if (ownedOnlyActive) chips.push('My characters' + (ownedStrictActive ? ' (exact eid)' : ''));
+    if (searchTerm) chips.push('Search: ' + searchTerm);
+    return chips;
+  },
+});
 initializeApp();
 </script>
 {% include "_version_switch_script.html.j2" %}

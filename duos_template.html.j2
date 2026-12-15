@@ -192,6 +192,7 @@
   {% include "_distribution_modal_style.html.j2" %}
   {% include "_site_nav_style.html.j2" %}
   {% include "_state_save_style.html.j2" %}
+  {% include "_table_ui_style.html.j2" %}
 </style>
 </head>
 <body>
@@ -213,6 +214,9 @@
     </div>
   </div>
 
+{% include "_table_ui_toolbar_html.html.j2" %}
+
+  <div class="filter-panel" id="filterPanel">
   <div class="controls">
 
     <div class="ctrl-group">
@@ -249,6 +253,7 @@
     </div>
 
   </div>
+  </div><!-- /filterPanel -->
 
   <div class="results-info" id="resultsInfo">Loading…</div>
   <div class="active-filters-bar" id="activeFiltersBar"></div>
@@ -258,30 +263,30 @@
       <table id="mainTable">
         <thead>
           <tr>
-            <th class="num">#</th>
-            <th data-col="dim_key">{{ dim_label }}</th>
-            <th data-col="eid_range_key">Eid. Range</th>
-            <th data-col="Antecedent">Antecedent → Consequent</th>
-            <th data-col="Appearance_Rate_pct" class="num sorted">App. Rate %</th>
-            <th data-col="Samples" class="num">Samples</th>
-            <th data-col="Confidence" class="num">Confidence</th>
-            <th data-col="Lift" class="num">Lift</th>
-            <th data-col="Conviction" class="num">Conviction</th>
-            <th data-col="Leverage" class="num">Leverage</th>
-            <th data-col="Zhang" class="num">Zhang</th>
-            <th data-col="Certainty" class="num">Certainty</th>
-            <th data-col="Jaccard" class="num">Jaccard</th>
-            <th data-col="Sustain_Percentage" class="num">Sustain %</th>
-            <th data-col="Full_Clear_Rate_pct" class="num">Full Star %</th>
-            <th data-col="Total_Full_Clears" class="num">FS N</th>
-            <th data-col="Min_Score" class="num">Min</th>
-            <th data-col="Percentile_25" class="num">P25</th>
-            <th data-col="Median_Score" class="num">Median</th>
-            <th data-col="Percentile_75" class="num">P75</th>
-            <th data-col="Average_Score" class="num">Avg</th>
-            <th data-col="Max_Score" class="num">Max</th>
-            <th data-col="Std_Dev" class="num">σ</th>
-            <th class="num">Dist</th>
+            <th class="num" data-colkey="rank">#</th>
+            <th data-col="dim_key" data-colkey="dim">{{ dim_label }}</th>
+            <th data-col="eid_range_key" data-colkey="eid_range">Eid. Range</th>
+            <th data-col="Antecedent" data-colkey="duo" class="identity-cell">Antecedent → Consequent</th>
+            <th data-col="Appearance_Rate_pct" data-colkey="app_rate" class="num sorted">App. Rate %</th>
+            <th data-col="Samples" data-colkey="samples" class="num">Samples</th>
+            <th data-col="Confidence" data-colkey="confidence" class="num">Confidence</th>
+            <th data-col="Lift" data-colkey="lift" class="num">Lift</th>
+            <th data-col="Conviction" data-colkey="conviction" class="num">Conviction</th>
+            <th data-col="Leverage" data-colkey="leverage" class="num">Leverage</th>
+            <th data-col="Zhang" data-colkey="zhang" class="num">Zhang</th>
+            <th data-col="Certainty" data-colkey="certainty" class="num">Certainty</th>
+            <th data-col="Jaccard" data-colkey="jaccard" class="num">Jaccard</th>
+            <th data-col="Sustain_Percentage" data-colkey="sustain" class="num">Sustain %</th>
+            <th data-col="Full_Clear_Rate_pct" data-colkey="full_star" class="num">Full Star %</th>
+            <th data-col="Total_Full_Clears" data-colkey="fs_n" class="num">FS N</th>
+            <th data-col="Min_Score" data-colkey="min" class="num">Min</th>
+            <th data-col="Percentile_25" data-colkey="p25" class="num">P25</th>
+            <th data-col="Median_Score" data-colkey="median" class="num">Median</th>
+            <th data-col="Percentile_75" data-colkey="p75" class="num">P75</th>
+            <th data-col="Average_Score" data-colkey="avg" class="num">Avg</th>
+            <th data-col="Max_Score" data-colkey="max" class="num">Max</th>
+            <th data-col="Std_Dev" data-colkey="sigma" class="num">σ</th>
+            <th class="num" data-colkey="dist">Dist</th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
@@ -291,6 +296,7 @@
 
 </div>
 {% include "_distribution_modal_html.html.j2" %}
+{% include "_table_ui_script.html.j2" %}
 <script>
 const ICONS            = {{ icons_json }};
 const DIM_FIELD        = '{{ dim_field }}';
@@ -338,7 +344,8 @@ function recompute() {
     }
 
     filteredData = candidate.filter(r =>
-        activeDims.has(r.dim_key) && activeRanges.has(r.eid_range_key) && ColumnFilter.passes(r)
+        activeDims.has(r.dim_key) && activeRanges.has(r.eid_range_key) && ColumnFilter.passes(r) &&
+        TableUI.passesGuardrail(r, sortCol)
     );
 
     filteredData.sort((a, b) => {
@@ -350,6 +357,7 @@ function recompute() {
     });
 
     updateMeta();
+    TableUI.refreshChips();
     document.querySelector('.table-scroll').scrollTop = 0;
     renderViewport();
 }
@@ -410,36 +418,36 @@ function jaccardBadge(v) {
 
 function distBtnHTML(r, fIdx) {
     const hasDist = r && Array.isArray(r.Scores_Distributions) && r.Scores_Distributions.length > 0;
-    return `<td class="num"><button class="dist-btn${hasDist ? '' : ' disabled'}" data-fidx="${fIdx}" type="button" title="View score distribution"${hasDist ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>Dist</button></td>`;
+    return `<td class="num" data-colkey="dist"><button class="dist-btn${hasDist ? '' : ' disabled'}" data-fidx="${fIdx}" type="button" title="View score distribution"${hasDist ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>Dist</button></td>`;
 }
 
 function rowHTML(r, rank, fIdx) {
     const ratePct = Math.min(100, (r.Appearance_Rate_pct / MAX_RATE) * 100);
     const at = r.at_eidolon_level, upto = r.up_to_eidolon_level;
     return `<tr>
-    <td class="rank-cell${rank<=3?' top3':''}">${rank}</td>
-    <td><span class="dim-badge d${r.dim_key}">${r.dim_key}</span></td>
-    <td><span class="${eidCls(at,upto)}">${eidLabel(at,upto)}</span></td>
-    <td><div class="duo-cell">${r._antIcon}<div class="duo-names"><span class="duo-ant">${r.Antecedent}</span><span class="duo-con">→ ${r.Consequent}</span></div><span class="duo-arrow">⇄</span>${r._conIcon}</div></td>
-    <td class="num"><div class="rate-bar-wrap"><div class="rate-bar-bg"><div class="rate-bar-fill" style="width:${ratePct.toFixed(1)}%"></div></div><span class="rate-val">${fmtPct(r.Appearance_Rate_pct,2)}</span></div></td>
-    <td class="num"><span class="score-num samp">${fmtInt(r.Samples)}</span></td>
-    <td class="num">${confBadge(r.Confidence)}</td>
-    <td class="num">${liftBadge(r.Lift)}</td>
-    <td class="num">${convBadge(r.Conviction)}</td>
-    <td class="num"><span class="score-num std">${fmtNum(r.Leverage,4)}</span></td>
-    <td class="num">${zhangBadge(r.Zhang)}</td>
-    <td class="num">${certaintyBadge(r.Certainty)}</td>
-    <td class="num">${jaccardBadge(r.Jaccard)}</td>
-    <td class="num"><span class="sustain-pct">${fmtPct(r.Sustain_Percentage)}</span></td>
-    <td class="num"><span class="fullstar-pct ${fullStarCls(r.Full_Clear_Rate_pct)}">${fmtPct(r.Full_Clear_Rate_pct)}</span></td>
-    <td class="num"><span class="score-num">${fmtInt(r.Total_Full_Clears)}</span></td>
-    <td class="num"><span class="score-num">${fmtNum(r.Min_Score,1)}</span></td>
-    <td class="num"><span class="score-num">${fmtNum(r.Percentile_25,1)}</span></td>
-    <td class="num"><span class="score-num median">${fmtNum(r.Median_Score,1)}</span></td>
-    <td class="num"><span class="score-num">${fmtNum(r.Percentile_75,1)}</span></td>
-    <td class="num"><span class="score-num avg">${fmtNum(r.Average_Score,2)}</span></td>
-    <td class="num"><span class="score-num maxv">${fmtNum(r.Max_Score,1)}</span></td>
-    <td class="num"><span class="score-num std">${fmtNum(r.Std_Dev,2)}</span></td>
+    <td class="rank-cell${rank<=3?' top3':''}" data-colkey="rank">${rank}</td>
+    <td data-colkey="dim"><span class="dim-badge d${r.dim_key}">${r.dim_key}</span></td>
+    <td data-colkey="eid_range"><span class="${eidCls(at,upto)}">${eidLabel(at,upto)}</span></td>
+    <td class="identity-cell" data-colkey="duo"><div class="duo-cell">${r._antIcon}<div class="duo-names"><span class="duo-ant">${r.Antecedent}</span><span class="duo-con">→ ${r.Consequent}</span></div><span class="duo-arrow">⇄</span>${r._conIcon}</div></td>
+    <td class="num" data-colkey="app_rate"><div class="rate-bar-wrap"><div class="rate-bar-bg"><div class="rate-bar-fill" style="width:${ratePct.toFixed(1)}%"></div></div><span class="rate-val">${fmtPct(r.Appearance_Rate_pct,2)}</span></div></td>
+    <td class="num" data-colkey="samples"><span class="score-num samp">${fmtInt(r.Samples)}</span></td>
+    <td class="num" data-colkey="confidence">${confBadge(r.Confidence)}</td>
+    <td class="num" data-colkey="lift">${liftBadge(r.Lift)}</td>
+    <td class="num" data-colkey="conviction">${convBadge(r.Conviction)}</td>
+    <td class="num" data-colkey="leverage"><span class="score-num std">${fmtNum(r.Leverage,4)}</span></td>
+    <td class="num" data-colkey="zhang">${zhangBadge(r.Zhang)}</td>
+    <td class="num" data-colkey="certainty">${certaintyBadge(r.Certainty)}</td>
+    <td class="num" data-colkey="jaccard">${jaccardBadge(r.Jaccard)}</td>
+    <td class="num" data-colkey="sustain"><span class="sustain-pct">${fmtPct(r.Sustain_Percentage)}</span></td>
+    <td class="num" data-colkey="full_star"><span class="fullstar-pct ${fullStarCls(r.Full_Clear_Rate_pct)}">${fmtPct(r.Full_Clear_Rate_pct)}</span></td>
+    <td class="num" data-colkey="fs_n"><span class="score-num">${fmtInt(r.Total_Full_Clears)}</span></td>
+    <td class="num" data-colkey="min"><span class="score-num">${fmtNum(r.Min_Score,1)}</span></td>
+    <td class="num" data-colkey="p25"><span class="score-num">${fmtNum(r.Percentile_25,1)}</span></td>
+    <td class="num" data-colkey="median"><span class="score-num median">${fmtNum(r.Median_Score,1)}</span></td>
+    <td class="num" data-colkey="p75"><span class="score-num">${fmtNum(r.Percentile_75,1)}</span></td>
+    <td class="num" data-colkey="avg"><span class="score-num avg">${fmtNum(r.Average_Score,2)}</span></td>
+    <td class="num" data-colkey="max"><span class="score-num maxv">${fmtNum(r.Max_Score,1)}</span></td>
+    <td class="num" data-colkey="sigma"><span class="score-num std">${fmtNum(r.Std_Dev,2)}</span></td>
     ${distBtnHTML(r, fIdx)}
   </tr>`;
 }
@@ -529,10 +537,11 @@ document.querySelectorAll('th[data-col]').forEach(th => {
     th.addEventListener('click', () => {
         const col = th.dataset.col;
         if (sortCol === col) sortAsc = !sortAsc;
-        else { sortCol = col; sortAsc = false; }
+        else { sortCol = col; sortAsc = TableUI.initialSortAsc(col); }
         document.querySelectorAll('th').forEach(t => t.classList.remove('sorted','asc'));
         th.classList.add('sorted'); if (sortAsc) th.classList.add('asc');
         recompute();
+        savePageState();
     });
 });
 
@@ -541,6 +550,7 @@ document.querySelectorAll('th[data-col]').forEach(th => {
     const canvas = document.getElementById('particleCanvas');
     if (!canvas || !canvas.getContext) return;
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const PALETTE = ['56,189,248','45,212,191','167,139,250','251,191,36'];
     const LINK = 105;
@@ -624,6 +634,12 @@ function prepareData(savedState) {
 
     const searchInputEl = document.getElementById('searchInput');
 
+    // First load: state-save may already have restored the search text into
+    // the box before the dataset arrived — adopt it instead of the '' reset.
+    if (!savedState || typeof savedState.search !== 'string') {
+      searchTerm = searchInputEl.value.trim().toLowerCase();
+    }
+
     // Carry over the user's state from the version we're leaving — dropping
     // anything that doesn't exist in the newly loaded dataset (carry-over mode).
     if (savedState) {
@@ -666,6 +682,31 @@ function captureState() {
 
 let HAS_LOADED = false;
 
+// ── Persist filters/sort across refresh (HSRState provider) ───────────────
+// captureState() already snapshots everything for version switches; register
+// the same shape so it also survives a refresh. Restore can fire before the
+// dataset loads, so the saved value is stashed for prepareData() on first
+// load; if data beat registration, prepareData() is re-run with it directly.
+let pendingRestoredState = null;
+
+function savePageState() {
+  if (window.HSRState && typeof window.HSRState.save === 'function') window.HSRState.save();
+}
+
+function registerPageState() {
+  if (!window.HSRState || typeof window.HSRState.register !== 'function') return;
+  window.HSRState.register({
+    key: 'duosState',
+    get: () => captureState(),
+    set: saved => {
+      pendingRestoredState = saved;
+      if (HAS_LOADED) { prepareData(saved); recompute(); }
+    },
+  });
+}
+if (window.HSRState) registerPageState();
+else document.addEventListener('DOMContentLoaded', registerPageState);
+
 let _brotliPromise = null;
 function getBrotli() {
     if (!_brotliPromise) {
@@ -681,7 +722,7 @@ async function loadDataset(filename) {
     const brotli = await getBrotli();
     const decompressed = brotli.decompress(new Uint8Array(buffer));
     RAW_DATA = JSON.parse(new TextDecoder().decode(decompressed));
-    prepareData(HAS_LOADED ? captureState() : null); // first load → defaults; version switch → carry over state
+    prepareData(HAS_LOADED ? captureState() : pendingRestoredState); // first load → restored refresh state (or defaults); version switch → carry over state
     HAS_LOADED = true;
     const ts = document.querySelector('.table-scroll');
     if (ts) ts.scrollTop = 0;
@@ -710,6 +751,33 @@ async function initializeApp() {
 {% include "_distribution_modal_script.html.j2" %}
 <script>
 ColumnFilter.attach('#mainTable', () => RAW_DATA, recompute);
+TableUI.init({
+  identityCol: 'duo',
+  mobileCols: ['duo', 'app_rate', 'samples', 'confidence', 'lift', 'median'],
+  // Association metrics get the sample guardrail too: a 3-sample duo can
+  // show Lift 40, which is exactly the fluke the guardrail exists for.
+  perfCols: ['Median_Score', 'Average_Score', 'Confidence', 'Lift', 'Conviction',
+             'Leverage', 'Zhang', 'Certainty', 'Jaccard'],
+  // Median/Avg follow the mode's direction; association metrics are
+  // higher-is-better in every mode.
+  lowerIsBetterCols: /^(moc|anomaly)/i.test('{{ mode_label }}') ? ['Median_Score', 'Average_Score'] : [],
+  textCols: ['Antecedent'],
+  ascCols: ['dim_key'],
+  guardrailLabel: 'Min 10 samples on perf/assoc. sort',
+  guardrailTitle: 'When sorting by Median/Avg or an association metric (Confidence, Lift, Conviction, Leverage, Zhang, Certainty, Jaccard), hide rows with fewer than 10 samples so a tiny-sample pair cannot top the ranking. Uncheck to see every row.',
+  getSortCol: () => sortCol,
+  onGuardrailChange: () => recompute(),
+  getChips: () => {
+    const chips = [];
+    const dimBtns = [...document.querySelectorAll('#dimFilters .btn-toggle')];
+    const dims = dimBtns.filter(b => activeDims.has(parseInt(b.dataset.dim))).map(b => b.textContent.trim());
+    if (dims.length) chips.push(DIM_LABEL + ': ' + dims.join(' '));
+    const ranges = [...activeRanges].map(k => { const [a, u] = k.split('_'); return eidLabel(+a, +u); });
+    if (ranges.length) chips.push(ranges.join(' '));
+    if (searchTerm) chips.push('Search: ' + searchTerm);
+    return chips;
+  },
+});
 initializeApp();
 </script>
 {% include "_version_switch_script.html.j2" %}

@@ -201,7 +201,9 @@
   ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
   /* ── Version switcher ────────────────────────────────────────────────── */
-  .version-switch { position: relative; }
+  /* z-index above .table-toolbar (30): the open panel drops over the toolbar,
+     so the toolbar's min-sample toggle/chips must not paint over it */
+  .version-switch { position: relative; z-index: 50; }
   .version-switch-btn {
     display: inline-flex; align-items: center; gap: 7px; background: var(--panel); border: 1px solid var(--border);
     color: var(--accent); font-family: 'Rajdhani', sans-serif; font-size: 15px; font-weight: 700;

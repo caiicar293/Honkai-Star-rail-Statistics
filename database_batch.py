@@ -130,7 +130,7 @@ class HonkaiDataPlatform:
             "ANOMALY_COST": {
                 "mode_arg": "anomaly",
                 "prefix":   "anomaly",
-                "versions": get_env_list("ANOMALY_VERSIONS"),
+                "versions": get_env_list("ANOMALY_VERSIONS")[::-1],
                 "floor":    0,
                 "has_node": False,
                 "era":      "MODERN",
@@ -138,7 +138,7 @@ class HonkaiDataPlatform:
             "ANOMALY_HARD_COST": {
                 "mode_arg":    "anomaly",
                 "prefix":      "anomaly",
-                "versions":    get_env_list("ANOMALY_VERSIONS"),
+                "versions":    get_env_list("ANOMALY_VERSIONS")[::-1],
                 "floor":       4,
                 "has_node":    False,
                 "era":         "MODERN",
@@ -203,7 +203,7 @@ class HonkaiDataPlatform:
             "ANOMALY": {
                 "class":    HonkaiStatistics_V2_Anomaly_Batch,
                 "prefix":   "anomaly",
-                "versions": get_env_list("ANOMALY_VERSIONS"),
+                "versions": get_env_list("ANOMALY_VERSIONS")[::-1],
                 "floor":    0,
                 "has_node": False,
                 "era":      "MODERN",
@@ -211,7 +211,7 @@ class HonkaiDataPlatform:
             "ANOMALY_HARD": {
                 "class":       HonkaiStatistics_V2_Anomaly_Batch,
                 "prefix":      "anomaly",
-                "versions":    get_env_list("ANOMALY_VERSIONS"),
+                "versions":    get_env_list("ANOMALY_VERSIONS")[::-1],
                 "floor":       4,
                 "has_node":    False,
                 "era":         "MODERN",

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>APOC 4.6.4 — Archetype Stats</title>
+<title>APOC 4.7.1 — Archetype Stats</title>
 <link rel="icon" type="image/jpeg" href="../favicon.jpg"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet"/>
@@ -791,7 +791,7 @@
   <div class="header">
     <div class="header-left">
       <div class="header-badge">APOC</div>
-      <h1>APOC <span id="versionHeaderLabel">4.6.4</span> Archetypes</h1>
+      <h1>APOC <span id="versionHeaderLabel">4.7.1</span> Archetypes</h1>
       <div class="header-sub">FLOOR 4 · ENDGAME ANALYTICS · ARCHETYPE USAGE &amp; PERFORMANCE</div>
     </div>
     <div class="header-meta">
@@ -804,7 +804,7 @@
     </div>
     <div class="version-switch" id="versionSwitch">
       <button class="version-switch-btn" id="versionSwitchBtn" type="button" title="Switch game version">
-        <span id="versionSwitchBtnLabel">4.6.4</span>
+        <span id="versionSwitchBtnLabel">4.7.1</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <div class="version-switch-panel" id="versionSwitchPanel">
@@ -1714,7 +1714,7 @@ function updateHeaderVersion(label) {
 
 async function initializeApp() {
     try {
-        await loadDataset("apoc_4_6_4_archetypes_data.json.br");
+        await loadDataset("apoc_4_7_1_archetypes_data.json.br");
     } catch (err) {
         console.error('Data load error:', err);
         const info = document.getElementById('resultsInfo');
@@ -2823,8 +2823,8 @@ initializeApp();
 (function() {
   const VS_FILE_PREFIX   = 'apoc';
   const VS_PAGE_SUFFIX   = 'archetypes';
-  const VS_CURRENT_SAFE  = '4_6_4';
-  const VS_CURRENT_LABEL = '4.6.4';
+  const VS_CURRENT_SAFE  = '4_7_1';
+  const VS_CURRENT_LABEL = '4.7.1';
   const VS_MANIFEST      = `${VS_FILE_PREFIX}_${VS_PAGE_SUFFIX}_versions.json`;
   const VS_RECENT_COUNT  = 6;
 

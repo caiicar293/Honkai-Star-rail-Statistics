@@ -221,13 +221,13 @@ class FrontendOrchestrator:
             self.replace_newest_versions()
 
         # ---------------------------------------------------------------- 2
-        print("[2/7] Generate Dashboards")
-        self.run(["Generate_Dashboards.py", "--version", self.version])
+        print("[2/7] character dashboards orchestrator")
+        self.run(["character_dashboards_orchestrator.py"])
         
 
         # ---------------------------------------------------------------- 3
-        print("[3/7] character dashboards orchestrator")
-        self.run(["character_dashboards_orchestrator.py"])
+        print("[3/7] Generate Dashboards")
+        self.run(["Generate_Dashboards.py", "--version", self.version])
 
         # ---------------------------------------------------------------- 4
         print("[4/7] network export - generate network graphs")

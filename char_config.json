@@ -3195,5 +3195,73 @@
       "Dataset Versions",
       "Latest Version"
     ]
+  },
+  {
+    "character_name": "Ellen",
+    "element": "Ice",
+    "path": "Destruction",
+    "subtitle": "Victoria Housekeeping Maid",
+    "theme_c1": "#6eb4f7",
+    "theme_c2": "#a8d4ff",
+    "theme_c3": "#3a7acc",
+    "theme_p1": "#6eb4f7",
+    "theme_p2": "#a8d4ff",
+    "theme_glow": "rgba(110,180,247,0.4)",
+    "defining_stats": [
+      "CRIT Rate",
+      "CRIT DMG"
+    ],
+    "supporting_stats": [
+      "ATK",
+      "HP",
+      "DEF",
+      "SPD",
+      "DMG Boost",
+      "Effect RES"
+    ],
+    "sidebar_spread_stats": [
+      "CRIT Rate",
+      "CRIT DMG",
+      "ATK"
+    ],
+    "sidebar_metadata": [
+      "Total Samples",
+      "Dataset Versions",
+      "Latest Version"
+    ]
+  },
+  {
+    "character_name": "Astra Yao",
+    "element": "Quantum",
+    "path": "Harmony",
+    "subtitle": "Queen of New Eridu",
+    "theme_c1": "#8b6eff",
+    "theme_c2": "#c8a8ff",
+    "theme_c3": "#6040cc",
+    "theme_p1": "#8b6eff",
+    "theme_p2": "#c8a8ff",
+    "theme_glow": "rgba(139,110,255,0.4)",
+    "defining_stats": [
+      "ATK",
+      "Energy Regeneration Rate"
+    ],
+    "supporting_stats": [
+      "HP",
+      "CRIT DMG",
+      "DEF",
+      "SPD",
+      "Effect Hit Rate",
+      "Effect RES"
+    ],
+    "sidebar_spread_stats": [
+      "ATK",
+      "Energy Regeneration Rate",
+      "SPD"
+    ],
+    "sidebar_metadata": [
+      "Total Samples",
+      "Dataset Versions",
+      "Latest Version"
+    ]
   }
 ]
